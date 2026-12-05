@@ -19,6 +19,8 @@ const ME: Me = {
   google_linked: false,
   created_at: "2026-12-05T00:00:00Z",
   profile: null,
+  organizations: [],
+  volunteer: null,
 };
 
 function mockProviders(google = false) {
@@ -48,7 +50,7 @@ describe("login page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(post).toHaveBeenCalledWith("/auth/login", { email: "asha@example.org", password: "green-planet-42" });
-    expect(await screen.findByRole("heading", { name: "How will you use EcoLoop?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "About you" })).toBeInTheDocument();
   });
 
   it("shows the server's error message", async () => {

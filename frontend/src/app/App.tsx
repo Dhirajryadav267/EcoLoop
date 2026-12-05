@@ -7,6 +7,7 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 import { RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { AccountPage } from "@/pages/app/AccountPage";
+import { AdminVerificationsPage } from "@/pages/app/AdminVerificationsPage";
 import { DashboardPage } from "@/pages/app/DashboardPage";
 import { OnboardingPage } from "@/pages/app/OnboardingPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -38,6 +39,7 @@ export function AppRoutes() {
         <Route path="onboarding" element={<RequireAuth allowPending="onboarding"><OnboardingPage /></RequireAuth>} />
         <Route path="dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
         <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+        <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Route>

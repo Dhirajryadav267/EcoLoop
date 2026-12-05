@@ -37,3 +37,32 @@ def test_upgrade_matches_models_and_downgrade_is_clean(tmp_path: Path) -> None:
     remaining = set(inspect(engine).get_table_names()) - {"alembic_version"}
     assert remaining == set()
     engine.dispose()
+
+
+def test_0004_reopens_onboarding_only_for_incomplete_non_admin_accounts(tmp_path: Path) -> None:
+    import uuid
+
+    from sqlalchemy import text
+
+    url = f"sqlite:///{tmp_path / 'data.db'}"
+    cfg = _config(url)
+    command.upgrade(cfg, "0003")
+    engine = create_engine(url)
+    ids = {name: uuid.uuid4().hex for name in ("bare", "complete", "admin")}
+    with engine.begin() as conn:
+        for name, uid in ids.items():
+            conn.execute(text(
+                "INSERT INTO users (id, email, email_verified, is_active, onboarding_completed, must_change_password, created_at, updated_at) "
+                "VALUES (:id, :email, 1, 1, 1, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"), {"id": uid, "email": f"{name}@example.org"})
+        conn.execute(text(
+            "INSERT INTO profiles (id, user_id, full_name, phone, latitude, longitude, created_at, updated_at) "
+            "VALUES (:pid, :uid, 'C', '+911234567', 18.5, 73.8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"),
+            {"pid": uuid.uuid4().hex, "uid": ids["complete"]})
+        conn.execute(text("INSERT INTO user_roles (id, user_id, role, created_at) VALUES (:id, :uid, 'admin', CURRENT_TIMESTAMP)"),
+                     {"id": uuid.uuid4().hex, "uid": ids["admin"]})
+
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        flags = dict(conn.execute(text("SELECT email, onboarding_completed FROM users")).all())
+    assert flags == {"bare@example.org": 0, "complete@example.org": 1, "admin@example.org": 1}
+    engine.dispose()

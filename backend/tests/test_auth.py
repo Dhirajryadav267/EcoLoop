@@ -13,6 +13,7 @@ from app.main import create_app
 from app.models.enums import Role
 from app.models.identity import RefreshToken, User
 from app.services import auth as auth_service
+from tests.helpers import onboarding_payload
 
 PASSWORD = "green-planet-42"
 
@@ -128,17 +129,17 @@ def test_logout_revokes_refresh_token(client: TestClient) -> None:
 # --- Onboarding, roles, profile ------------------------------------------------------
 def test_onboarding_assigns_self_service_roles_once(client: TestClient) -> None:
     headers = bearer(register(client))
-    res = client.post("/api/v1/auth/onboarding", json={"roles": ["food_donor", "citizen"]}, headers=headers)
+    res = client.post("/api/v1/auth/onboarding", json=onboarding_payload(["food_donor", "citizen"]), headers=headers)
     assert res.status_code == 200
     assert res.json()["roles"] == ["citizen", "food_donor"]
     assert res.json()["onboarding_completed"] is True
-    again = client.post("/api/v1/auth/onboarding", json={"roles": ["ngo"]}, headers=headers)
+    again = client.post("/api/v1/auth/onboarding", json=onboarding_payload(["citizen"]), headers=headers)
     assert again.status_code == 409
 
 
 def test_onboarding_cannot_grant_admin(client: TestClient) -> None:
     headers = bearer(register(client))
-    res = client.post("/api/v1/auth/onboarding", json={"roles": ["admin"]}, headers=headers)
+    res = client.post("/api/v1/auth/onboarding", json=onboarding_payload(["admin"]), headers=headers)
     assert res.status_code == 422
     assert client.get("/api/v1/auth/me", headers=headers).json()["roles"] == []
 
@@ -156,7 +157,7 @@ def test_require_roles_enforced_on_backend() -> None:
         headers = bearer(register(c))
         assert c.get("/api/v1/_admin_probe").status_code == 401
         assert c.get("/api/v1/_admin_probe", headers=headers).json()["error"]["code"] == "onboarding_required"
-        c.post("/api/v1/auth/onboarding", json={"roles": ["citizen"]}, headers=headers)
+        c.post("/api/v1/auth/onboarding", json=onboarding_payload(["citizen"]), headers=headers)
         assert c.get("/api/v1/_admin_probe", headers=headers).status_code == 403
 
 

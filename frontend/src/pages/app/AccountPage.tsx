@@ -1,79 +1,255 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
 
-import { FormAlert, TextField } from "@/components/forms";
+import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
+import {
+  EMPTY_LOCATION,
+  LocationPicker,
+  toLocation,
+  validateLocation,
+  type LocationDraft,
+  type LocationErrors,
+} from "@/features/onboarding/LocationPicker";
+import { useOptions } from "@/features/onboarding/options";
+import {
+  ChoiceChips,
+  hasErrors,
+  NgoFields,
+  OrgFields,
+  orgDraftFrom,
+  orgPayload,
+  RecyclerFields,
+  TextInput,
+  validateNgo,
+  validateOrg,
+  validateRecycler,
+  validateVolunteer,
+  VolunteerFields,
+  volunteerDraftFrom,
+  volunteerPayload,
+  type NgoDraft,
+  type OrgDraft,
+  type RecyclerDraft,
+  type VolunteerDraft,
+} from "@/features/onboarding/RoleFields";
 import { ChangePasswordForm } from "@/pages/auth/PasswordPages";
 import { api, errorMessage } from "@/services/api";
-import type { Me } from "@/types/auth";
+import type { Me, Organization } from "@/types/auth";
 
-const optional = (max: number) => z.string().trim().max(max);
-const profileSchema = z.object({
-  full_name: z.string().trim().min(1, "Enter your name.").max(200),
-  phone: optional(32).regex(/^[0-9+()\-\s]*$/, "Use digits, spaces and + ( ) - only."),
-  address_line: optional(500),
-  city: optional(120),
-  region: optional(120),
-  postal_code: optional(20),
-  country: z.string().trim().refine((v) => v === "" || /^[A-Za-z]{2}$/.test(v), "Use a 2-letter country code, e.g. IN."),
-});
-type ProfileValues = z.infer<typeof profileSchema>;
+type Status = { tone: "error" | "success"; text: string } | null;
 
-function ProfileForm({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }) {
-  const p = user.profile;
-  const [status, setStatus] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const { register, handleSubmit, formState } = useForm<ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      full_name: p?.full_name ?? "",
-      phone: p?.phone ?? "",
-      address_line: p?.address_line ?? "",
-      city: p?.city ?? "",
-      region: p?.region ?? "",
-      postal_code: p?.postal_code ?? "",
-      country: p?.country ?? "",
-    },
-  });
+function SaveButton({ busy, children = "Save" }: { busy: boolean; children?: React.ReactNode }) {
+  return (
+    <Button type="submit" disabled={busy}>
+      {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+      {children}
+    </Button>
+  );
+}
 
-  const onSubmit = handleSubmit(async (values) => {
+/** Runs a save, tracks busy state and shows success/error. */
+function useSaver() {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<Status>(null);
+  const run = async (fn: () => Promise<void>, success: string) => {
+    setBusy(true);
     setStatus(null);
-    // Empty strings clear a field.
-    const body = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v === "" ? null : v]));
     try {
-      const { data } = await api.patch<Me>("/profiles/me", body);
-      onSaved(data);
-      setStatus({ tone: "success", text: "Profile saved." });
+      await fn();
+      setStatus({ tone: "success", text: success });
     } catch (err) {
       setStatus({ tone: "error", text: errorMessage(err) });
+    } finally {
+      setBusy(false);
     }
-  });
+  };
+  return { busy, status, setStatus, run };
+}
 
-  const e = formState.errors;
+function PersonalCard({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }) {
+  const [name, setName] = useState(user.profile?.full_name ?? "");
+  const [phone, setPhone] = useState(user.profile?.phone ?? "");
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const { busy, status, run } = useSaver();
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs = {
+      name: name.trim() ? undefined : "Enter your name.",
+      phone: /^\+?[0-9()\-\s]{6,}$/.test(phone.trim()) ? undefined : "Enter a valid phone number.",
+    };
+    setErrors(errs);
+    if (hasErrors(errs)) return;
+    void run(async () => onSaved((await api.patch<Me>("/profiles/me", { full_name: name.trim(), phone: phone.trim() })).data), "Saved.");
+  };
+
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
-      {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Full name" autoComplete="name" registration={register("full_name")} error={e.full_name} />
-        <TextField label="Phone" type="tel" autoComplete="tel" registration={register("phone")} error={e.phone} />
-      </div>
-      <TextField label="Address" autoComplete="street-address" registration={register("address_line")} error={e.address_line} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="City" autoComplete="address-level2" registration={register("city")} error={e.city} />
-        <TextField label="State / region" autoComplete="address-level1" registration={register("region")} error={e.region} />
-        <TextField label="Postal code" autoComplete="postal-code" registration={register("postal_code")} error={e.postal_code} />
-        <TextField label="Country code" autoComplete="country" placeholder="IN" registration={register("country")} error={e.country} />
-      </div>
-      <Button type="submit" disabled={formState.isSubmitting}>
-        {formState.isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
-        Save profile
-      </Button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>Personal details</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput id="acc-name" label="Full name" autoComplete="name" value={name} onChange={setName} error={errors.name} />
+            <TextInput id="acc-phone" label="Phone" type="tel" autoComplete="tel" value={phone} onChange={setPhone} error={errors.phone} />
+          </div>
+          <SaveButton busy={busy} />
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LocationCard({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }) {
+  const p = user.profile;
+  const [value, setValue] = useState<LocationDraft>(() =>
+    p?.address_line && p.city && p.country
+      ? { address_line: p.address_line, city: p.city, region: p.region, postal_code: p.postal_code, country: p.country, latitude: p.latitude, longitude: p.longitude }
+      : { ...EMPTY_LOCATION },
+  );
+  const [errors, setErrors] = useState<LocationErrors>({});
+  const { busy, status, run } = useSaver();
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs = validateLocation(value);
+    setErrors(errs);
+    if (hasErrors(errs)) return;
+    void run(async () => onSaved((await api.patch<Me>("/profiles/me", toLocation(value))).data), "Location saved.");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Your location</CardTitle>
+        <CardDescription>Used to match you with nearby donations, recyclers and pickups.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
+          <LocationPicker idPrefix="acc-loc" value={value} onChange={setValue} errors={errors} />
+          <SaveButton busy={busy}>Save location</SaveButton>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+const KIND_TITLES = { ngo: "NGO", recycler: "Recycling organization", food_business: "Food business" } as const;
+
+function OrganizationCard({ org, onSaved }: { org: Organization; onSaved: () => Promise<void> }) {
+  const { data: options } = useOptions();
+  const { busy, status, run } = useSaver();
+  const [ngo, setNgo] = useState<NgoDraft>(() => ({
+    org: orgDraftFrom(org),
+    service_radius_km: String(org.service_radius_km ?? ""),
+    daily_meal_capacity: String(org.daily_meal_capacity ?? ""),
+    accepted_food_categories: org.accepted_food_categories ?? [],
+  }));
+  const [rec, setRec] = useState<RecyclerDraft>(() => ({
+    org: orgDraftFrom(org),
+    service_radius_km: String(org.service_radius_km ?? ""),
+    monthly_capacity_kg: String(org.monthly_capacity_kg ?? ""),
+    accepted_ewaste_categories: org.accepted_ewaste_categories ?? [],
+  }));
+  const [biz, setBiz] = useState<OrgDraft>(() => orgDraftFrom(org));
+  const [businessType, setBusinessType] = useState(org.business_type ?? "");
+  const [errors, setErrors] = useState<Record<string, any>>({}); // eslint-disable-line @typescript-eslint/no-explicit-any
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    let errs: Record<string, unknown>;
+    let body: Record<string, unknown>;
+    if (org.kind === "ngo") {
+      errs = validateNgo(ngo);
+      body = { ...orgPayload(ngo.org), service_radius_km: Number(ngo.service_radius_km), daily_meal_capacity: Number(ngo.daily_meal_capacity), accepted_food_categories: ngo.accepted_food_categories };
+    } else if (org.kind === "recycler") {
+      errs = validateRecycler(rec);
+      body = { ...orgPayload(rec.org), service_radius_km: Number(rec.service_radius_km), monthly_capacity_kg: Number(rec.monthly_capacity_kg), accepted_ewaste_categories: rec.accepted_ewaste_categories };
+    } else {
+      errs = { org: validateOrg(biz, { registrationRequired: false }), business_type: businessType ? undefined : "Choose a type." };
+      body = { ...orgPayload(biz), business_type: businessType };
+    }
+    setErrors(errs);
+    if (hasErrors(errs)) return;
+    void run(async () => {
+      await api.patch(`/organizations/${org.id}`, body);
+      await onSaved();
+    }, "Organization saved. Changing the name or registration number sends it back for verification.");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>{KIND_TITLES[org.kind]}</CardTitle>
+          <VerificationBadge status={org.verification_status} />
+        </div>
+        {org.verification_note && org.verification_status !== "verified" && (
+          <CardDescription>Note from the EcoLoop team: {org.verification_note}</CardDescription>
+        )}
+      </CardHeader>
+      <CardContent>
+        {!options ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…</p>
+        ) : (
+          <form onSubmit={submit} noValidate className="space-y-5">
+            {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
+            {org.kind === "ngo" && <NgoFields value={ngo} onChange={setNgo} errors={errors as ReturnType<typeof validateNgo>} foodCategories={options.food_categories} />}
+            {org.kind === "recycler" && <RecyclerFields value={rec} onChange={setRec} errors={errors as ReturnType<typeof validateRecycler>} ewasteCategories={options.ewaste_categories} />}
+            {org.kind === "food_business" && (
+              <>
+                <ChoiceChips legend="Business type" multiple={false} options={options.donor_types.filter((o) => o.value !== "individual")}
+                  selected={businessType ? [businessType] : []} onChange={(v) => setBusinessType(v[0] ?? "")} error={errors.business_type} />
+                <OrgFields prefix={`biz-${org.id}`} value={biz} onChange={setBiz} errors={errors.org ?? {}} registrationLabel="Business licence number (optional)" allowSameLocation={false} />
+              </>
+            )}
+            <SaveButton busy={busy}>Save organization</SaveButton>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function VolunteerCard({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }) {
+  const { data: options } = useOptions();
+  const [value, setValue] = useState<VolunteerDraft>(() =>
+    user.volunteer ? volunteerDraftFrom(user.volunteer) : { vehicle_type: "", availability_days: [], service_radius_km: "5" },
+  );
+  const [errors, setErrors] = useState<ReturnType<typeof validateVolunteer>>();
+  const { busy, status, run } = useSaver();
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs = validateVolunteer(value);
+    setErrors(errs);
+    if (hasErrors(errs)) return;
+    void run(async () => onSaved((await api.put<Me>("/profiles/me/volunteer", volunteerPayload(value))).data), "Volunteer details saved.");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Volunteer details</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {options && (
+          <form onSubmit={submit} noValidate className="space-y-5">
+            {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
+            <VolunteerFields value={value} onChange={setValue} errors={errors} vehicleTypes={options.vehicle_types} weekdays={options.weekdays} />
+            <SaveButton busy={busy} />
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -84,6 +260,8 @@ export function AccountPage() {
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!user) return null;
+
+  const reload = async () => setUser((await api.get<Me>("/auth/me")).data);
 
   const signOutEverywhere = async () => {
     setBusy(true);
@@ -102,15 +280,12 @@ export function AccountPage() {
         <p className="mt-1 text-muted-foreground">{user.email}</p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Used to show nearby donations, recyclers and pickups.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProfileForm user={user} onSaved={setUser} />
-        </CardContent>
-      </Card>
+      <PersonalCard user={user} onSaved={setUser} />
+      <LocationCard user={user} onSaved={setUser} />
+      {user.organizations.map((org) => (
+        <OrganizationCard key={org.id} org={org} onSaved={reload} />
+      ))}
+      {user.roles.includes("volunteer") && <VolunteerCard user={user} onSaved={setUser} />}
 
       <Card>
         <CardHeader>
@@ -127,7 +302,7 @@ export function AccountPage() {
             user={user}
             onDone={async (msg) => {
               setPasswordMsg(msg);
-              setUser((await api.get<Me>("/auth/me")).data);
+              await reload();
             }}
           />
         </CardContent>
@@ -142,7 +317,7 @@ export function AccountPage() {
           {confirmAll ? (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm">Sign out everywhere?</span>
-              <Button variant="default" onClick={signOutEverywhere} disabled={busy}>
+              <Button onClick={signOutEverywhere} disabled={busy}>
                 {busy && <Loader2 className="animate-spin" aria-hidden="true" />} Yes, sign out
               </Button>
               <Button variant="ghost" onClick={() => setConfirmAll(false)} disabled={busy}>

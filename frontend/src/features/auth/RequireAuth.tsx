@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/AuthProvider";
+import type { Role } from "@/types/auth";
 
 interface Props {
   children: ReactNode;
   /** Allow users who still need to set a password / finish onboarding. */
   allowPending?: "password" | "onboarding";
+  /** Show a "no access" message unless the user has this role. */
+  role?: Role;
 }
 
 export function FullPageSpinner() {
@@ -20,7 +23,7 @@ export function FullPageSpinner() {
 }
 
 /** Route guard for convenience only; the API enforces every permission. */
-export function RequireAuth({ children, allowPending }: Props) {
+export function RequireAuth({ children, allowPending, role }: Props) {
   const { status, user } = useAuth();
   const location = useLocation();
 
@@ -32,6 +35,14 @@ export function RequireAuth({ children, allowPending }: Props) {
   if (user.must_change_password && allowPending !== "password") return <Navigate to="/set-password" replace />;
   if (!user.must_change_password && !user.onboarding_completed && !allowPending) {
     return <Navigate to="/onboarding" replace />;
+  }
+  if (role && !user.roles.includes(role)) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <h1 className="font-display text-2xl font-semibold text-forest-950">No access</h1>
+        <p className="mt-2 text-muted-foreground">Your account doesn't have permission to view this page.</p>
+      </div>
+    );
   }
   return <>{children}</>;
 }

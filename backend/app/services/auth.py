@@ -30,6 +30,7 @@ from app.schemas.auth import MeResponse, ProfileOut
 from app.services import audit
 from app.services.email import send_email
 from app.services.passwords import password_problem
+from app.services.serializers import organization_out, volunteer_out
 
 logger = logging.getLogger(__name__)
 
@@ -56,11 +57,20 @@ def _invalid_session() -> AppError:
     return AppError(401, "invalid_session", "Your session has expired. Please sign in again.")
 
 
+_USER_LOADS = (
+    selectinload(User.roles),
+    selectinload(User.profile),
+    selectinload(User.oauth_accounts),
+    selectinload(User.organizations),
+    selectinload(User.volunteer_profile),
+)
+
+
 def load_user(db: Session, user_id: uuid.UUID) -> User | None:
     return db.scalar(
         select(User)
         .where(User.id == user_id)
-        .options(selectinload(User.roles), selectinload(User.profile), selectinload(User.oauth_accounts))
+        .options(*_USER_LOADS)
     )
 
 
@@ -68,7 +78,7 @@ def get_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(
         select(User)
         .where(User.email == email)
-        .options(selectinload(User.roles), selectinload(User.profile), selectinload(User.oauth_accounts))
+        .options(*_USER_LOADS)
     )
 
 
@@ -97,6 +107,8 @@ def to_me(user: User) -> MeResponse:
         )
         if p
         else None,
+        organizations=[organization_out(o) for o in user.organizations],
+        volunteer=volunteer_out(user.volunteer_profile),
     )
 
 
@@ -299,26 +311,7 @@ def reset_password(db: Session, raw: str, new: str, client: Client) -> None:
     db.commit()
 
 
-# --- Onboarding & roles ---------------------------------------------------------
-def complete_onboarding(db: Session, user: User, roles: list[Role], full_name: str | None, client: Client) -> User:
-    if user.onboarding_completed:
-        raise AppError(409, "already_onboarded", "Your account is already set up.")
-    existing = user.role_set
-    for role in roles:
-        if role not in existing:
-            user.roles.append(UserRole(role=role.value))
-    if full_name:
-        if user.profile is None:
-            user.profile = Profile(full_name=full_name)
-        else:
-            user.profile.full_name = " ".join(full_name.split())
-    user.onboarding_completed = True
-    audit.record(db, "auth.onboarding_completed", actor_id=user.id, entity_type="user", entity_id=user.id,
-                 details={"roles": [r.value for r in roles]}, ip=client.ip)
-    db.commit()
-    return load_user(db, user.id)  # type: ignore[return-value]
-
-
+# --- Admin bootstrap -----------------------------------------------------------------
 def ensure_admin(db: Session, email: str, initial_password: str | None) -> str:
     """Grant ADMIN to an account, creating it if needed (bootstrap CLI only).
 

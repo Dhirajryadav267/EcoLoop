@@ -5,7 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
 import { ROLE_LABELS, SELF_SERVICE_ROLES } from "@/types/auth";
+
+const ORG_KIND = { ngo: "NGO", recycler: "Recycler", food_business: "Food business" } as const;
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -58,12 +61,52 @@ export function DashboardPage() {
               </p>
             ) : (
               <p className="flex items-center gap-2 text-muted-foreground">
-                <CircleAlert className="size-4 text-amber-600" aria-hidden="true" /> Add your city so we can match you nearby.
+                <CircleAlert className="size-4 text-amber-600" aria-hidden="true" />
+                <Link to="/account" className="underline">Add your location</Link> so we can match you nearby.
               </p>
             )}
           </CardContent>
         </Card>
       </div>
+
+      {user.roles.includes("admin") && (
+        <Card className="mt-6 border-amber-200 bg-amber-50/50">
+          <CardHeader>
+            <CardTitle>Administration</CardTitle>
+            <CardDescription>Review NGOs, recyclers and food businesses waiting for verification.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link to="/admin/verifications">Open partner verification</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {user.organizations.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Your organizations</CardTitle>
+            <CardDescription>Partner features unlock once an organization is verified by the EcoLoop team.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y">
+              {user.organizations.map((org) => (
+                <li key={org.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                    <p className="font-medium">{org.name}</p>
+                    <p className="text-sm text-muted-foreground">{ORG_KIND[org.kind]} · {org.location.city}</p>
+                    {org.verification_status === "rejected" && org.verification_note && (
+                      <p className="mt-1 text-sm text-red-800">Reason: {org.verification_note}</p>
+                    )}
+                  </div>
+                  <VerificationBadge status={org.verification_status} />
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <CardHeader>

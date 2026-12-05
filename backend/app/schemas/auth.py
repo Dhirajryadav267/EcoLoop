@@ -3,17 +3,13 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import Role
+from app.schemas.common import normalise_email
+from app.schemas.onboarding import OrganizationOut, VolunteerOut
 
-
-def normalise_email(value: str) -> str:
-    try:
-        return validate_email(value.strip(), check_deliverability=False).normalized.lower()
-    except EmailNotValidError as exc:
-        raise ValueError("Enter a valid email address.") from exc
+__all__ = ["normalise_email"]
 
 
 class _EmailIn(BaseModel):
@@ -56,18 +52,6 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(max_length=128)
 
 
-class OnboardingRequest(BaseModel):
-    roles: list[Role] = Field(min_length=1, max_length=5)
-    full_name: str | None = Field(default=None, max_length=200)
-
-    @field_validator("roles")
-    @classmethod
-    def _roles(cls, v: list[Role]) -> list[Role]:
-        if not set(v) <= Role.self_assignable():
-            raise ValueError("You can't choose that role.")
-        return sorted(set(v))
-
-
 class ProfileOut(BaseModel):
     full_name: str
     phone: str | None
@@ -91,6 +75,8 @@ class MeResponse(BaseModel):
     google_linked: bool
     created_at: datetime
     profile: ProfileOut | None
+    organizations: list[OrganizationOut]
+    volunteer: VolunteerOut | None
 
 
 class SessionResponse(BaseModel):

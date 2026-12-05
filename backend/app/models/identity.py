@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -26,6 +27,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 from app.models.enums import Role, sql_in
+
+if TYPE_CHECKING:
+    from app.models.organization import Organization, VolunteerProfile
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -53,6 +57,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     oauth_accounts: Mapped[list[OAuthAccount]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
+    )
+    organizations: Mapped[list["Organization"]] = relationship(
+        cascade="all, delete-orphan", foreign_keys="Organization.owner_user_id",
+        order_by="Organization.created_at",
+    )
+    volunteer_profile: Mapped["VolunteerProfile | None"] = relationship(
+        cascade="all, delete-orphan", uselist=False
     )
 
     __table_args__ = (CheckConstraint("email = lower(email)", name="email_lowercase"),)

@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Menu, UserRound, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, ShieldCheck, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
@@ -63,6 +63,11 @@ export function PublicLayout() {
                 <NavLink to="/account" className={navLink}>
                   Account
                 </NavLink>
+                {user.roles.includes("admin") && (
+                  <NavLink to="/admin/verifications" className={navLink}>
+                    Admin
+                  </NavLink>
+                )}
                 <Button variant="ghost" size="sm" onClick={signOut}>
                   <LogOut aria-hidden="true" /> Sign out
                 </Button>
@@ -105,6 +110,11 @@ export function PublicLayout() {
                   <Link to="/account" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
                     <UserRound className="size-4" aria-hidden="true" /> Account
                   </Link>
+                  {user.roles.includes("admin") && (
+                    <Link to="/admin/verifications" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
+                      <ShieldCheck className="size-4" aria-hidden="true" /> Admin
+                    </Link>
+                  )}
                   <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-muted">
                     <LogOut className="size-4" aria-hidden="true" /> Sign out
                   </button>

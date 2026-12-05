@@ -25,8 +25,17 @@
 - [x] Tests: 54 backend, 11 frontend; [docs/authentication.md](docs/authentication.md)
 - [ ] Optional: link Google from the Account page for existing (incl. admin) accounts
 
+## Phase 2b — Full onboarding ✅
+- [x] Step-by-step onboarding: name & phone, optional password (Google users), location, roles, role details, review
+- [x] Location picker: Nominatim search + reverse geocoding (cached, 1 req/s global), browser location, draggable map pin
+- [x] Organizations (NGO / recycler / food business) with verification status; volunteer details
+- [x] Account page: edit personal details, location, organizations, volunteer details
+- [x] Admin partner verification page (verify / reject with reason); renaming re-triggers verification
+- [x] Accounts from the old roles-only setup are re-onboarded once (migration 0004)
+- [ ] Let users add roles after onboarding
+
 ## Phase 3 — Food rescue
-- [ ] Organizations + verification documents (Supabase Storage, private)
+- [ ] Organization verification documents (Supabase Storage, private)
 - [ ] Storage abstraction + upload validation (type, size, dimensions)
 - [ ] Donation CRUD and validation, lifecycle state machine, expiry
 - [ ] NGO discovery (filters, distance), requests, duplicate/over-claim prevention

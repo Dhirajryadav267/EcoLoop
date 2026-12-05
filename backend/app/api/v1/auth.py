@@ -18,14 +18,15 @@ from app.schemas.auth import (
     LoginRequest,
     MeResponse,
     MessageResponse,
-    OnboardingRequest,
     ProvidersResponse,
     RegisterRequest,
     ResetPasswordRequest,
     SessionResponse,
 )
 from app.services import auth as auth_service
+from app.schemas.onboarding import OnboardingRequest
 from app.services import audit, google_oauth, rate_limit
+from app.services import onboarding as onboarding_service
 from app.services.auth import Client, IssuedSession
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -123,12 +124,12 @@ def me(user: User = Depends(get_user_allowing_pending)) -> MeResponse:
     return auth_service.to_me(user)
 
 
-@router.post("/onboarding", response_model=MeResponse, summary="Choose account roles (once)")
+@router.post("/onboarding", response_model=MeResponse, summary="Complete account setup (once)")
 def onboarding(
     body: OnboardingRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db),
     client: Client = Depends(get_client),
 ) -> MeResponse:
-    return auth_service.to_me(auth_service.complete_onboarding(db, user, body.roles, body.full_name, client))
+    return auth_service.to_me(onboarding_service.complete_onboarding(db, user, body, client))
 
 
 @router.post("/password/change", response_model=MessageResponse)

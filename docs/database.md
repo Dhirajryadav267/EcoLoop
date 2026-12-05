@@ -28,6 +28,18 @@ Supabase publishes the `public` schema through its Data API, and the publishable
 | `system_settings` | Admin-editable key/value settings (JSON) | `key` is the primary key |
 | `audit_logs` | Append-only trail of important actions | indexed by actor, (entity_type, entity_id), created_at |
 
+## Implemented (migrations `0003`–`0004`)
+
+| Table | Purpose |
+|---|---|
+| `password_reset_tokens` | Single-use, hashed reset tokens (30 min) |
+| `rate_limits` | Fixed-window counters shared by all serverless instances |
+| `organizations` | NGOs, recyclers and food businesses: identity, address and coordinates, service radius, capacity, accepted categories, `verification_status` (pending/verified/rejected). One per owner per kind. Recycler details live here (kind `recycler`) rather than in a separate `recycling_partners` table. |
+| `volunteer_profiles` | Vehicle, available days, travel radius |
+| `geocode_cache` | Cached Nominatim responses (30 days) |
+
+Accepted categories are stored as lists of slugs validated against `app/models/catalog.py`. When the admin-managed category tables arrive (Phases 3–4), the same slugs become their keys.
+
 ## Full planned schema
 
 Tables are added in the phase that first needs them, each with its own migration.
@@ -63,7 +75,7 @@ erDiagram
 | Phase | Tables |
 |---|---|
 | 1 | users, user_roles, profiles, oauth_accounts, refresh_tokens, system_settings, audit_logs |
-| 3 | organizations, organization_documents, food_categories, food_donations, food_requests, food_pickups, impact_records |
+| 3 | organization_documents, food_categories, food_donations, food_requests, food_pickups, impact_records |
 | 4 | ewaste_categories, ewaste_items, ewaste_requests, recycling_partners, ewaste_pickups |
 | 5 | ai_prediction_logs |
 | 6 | notifications |

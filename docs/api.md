@@ -42,7 +42,7 @@
 | POST | `/auth/logout` | cookie | Revoke this session |
 | POST | `/auth/logout-all` | bearer | Revoke all sessions |
 | GET | `/auth/me` | bearer | Current account, roles, profile |
-| POST | `/auth/onboarding` | bearer | Choose roles (once) |
+| POST | `/auth/onboarding` | bearer | Complete setup once: name, phone, optional password, location, roles, role details |
 | POST | `/auth/password/change` | bearer | Change (or set first) password |
 | POST | `/auth/password/forgot` | — | Email a reset link (always 202) |
 | POST | `/auth/password/reset` | — | Set a new password with a reset token |
@@ -50,8 +50,20 @@
 | GET | `/auth/google/callback` | — | Google returns here |
 | PATCH | `/profiles/me` | bearer | Update your own profile |
 
+### Organizations, volunteers, address lookup, admin
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/meta/options` | — | Option lists: donor types, food & e-waste categories, vehicles, weekdays |
+| PATCH | `/organizations/{id}` | owner | Update your organization (name/registration change → re-verification) |
+| PUT | `/profiles/me/volunteer` | volunteer | Update volunteer details |
+| GET | `/geo/search?q=&country=` | bearer | Address lookup via OpenStreetMap Nominatim (cached, rate-limited) |
+| GET | `/geo/reverse?lat=&lon=` | bearer | Address for a map position |
+| GET | `/admin/organizations?status=` | admin | Organizations by verification status |
+| POST | `/admin/organizations/{id}/decision` | admin | `{decision: verified|rejected, note}`; rejection needs a reason |
+
 A session response is `{access_token, token_type, expires_in, user}` and also sets the `ecoloop_refresh` cookie. See [authentication.md](authentication.md).
 
 ## Planned endpoint groups
 
-`/organizations` (3), `/food` (3), `/ewaste` (4), `/recyclers` (4), `/pickups` (3–4), `/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).
+`/food` (3), `/ewaste` (4), `/recyclers` (4), `/pickups` (3–4), `/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).
