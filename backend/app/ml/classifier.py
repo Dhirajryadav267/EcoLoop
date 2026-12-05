@@ -17,10 +17,13 @@ decisions from a photo.
 from __future__ import annotations
 
 import base64
+import logging
 from dataclasses import dataclass, field
 
 from app.core.config import get_settings
 from app.services import nvidia
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -49,10 +52,12 @@ def _prompt(categories: dict[str, str]) -> str:
         "You are labelling a photo for an electronic-waste collection service.\n"
         "Choose the category of the MAIN electronic item from this list (use the slug):\n"
         f"{options}\n\n"
-        "Reply with ONE JSON object only, no other text:\n"
-        '{"is_electronic": true|false, "predictions": [{"category": "<slug>", "likelihood": <0..1>}, ...]}\n'
-        "Give at most 3 predictions, most likely first. Likelihoods are your own estimate. "
-        "If the photo shows no electronic item, set is_electronic to false and predictions to []."
+        "Answer with a single JSON object and nothing else, in exactly this shape:\n"
+        '{"is_electronic": true, "predictions": [{"category": "laptops", "likelihood": 0.8}, '
+        '{"category": "tablets", "likelihood": 0.15}]}\n'
+        "Rules: at most 3 predictions, most likely first; each likelihood is a number from 0 to 1 "
+        "(your own estimate); use only slugs from the list. If no electronic item is visible, answer "
+        '{"is_electronic": false, "predictions": []}.'
     )
 
 
@@ -76,9 +81,10 @@ def classify(image: bytes, content_type: str, categories: dict[str, str]) -> Pre
     except nvidia.NvidiaUnavailable as exc:
         return Prediction(provider="nvidia", model_version=settings.NVIDIA_VISION_MODEL, status="error", error=str(exc))
 
-    parsed = nvidia.extract_json_object(result.text)
+    parsed = nvidia.extract_json_object(result.text, required_key="predictions")
     base = {"provider": "nvidia", "model_version": result.model, "latency_ms": result.latency_ms}
     if parsed is None:
+        logger.warning("Unparseable classifier reply", extra={"model": result.model, "reply_start": result.text[:200]})
         return Prediction(**base, status="error", error="unparseable_response")
     if parsed.get("is_electronic") is False:
         return Prediction(**base, status="low_confidence", error="not_electronic")

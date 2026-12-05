@@ -282,3 +282,12 @@ def test_unverified_recycler_cannot_act(client: TestClient, world, db) -> None: 
 def test_categories_include_tablets(client: TestClient) -> None:
     slugs = [c["slug"] for c in client.get("/api/v1/ewaste/categories").json()]
     assert "tablets" in slugs and len(slugs) == 13
+
+
+def test_answer_is_found_after_reasoning_text(world, fake_storage, vision) -> None:  # type: ignore[no-untyped-def]
+    vision.append('Looking at the photo: a black adapter {green LED}, cables... Final answer:\n'
+                  '{"is_electronic": true, "predictions": [{"category": "chargers_adapters", "likelihood": 0.9}]}')
+    with TestClient(create_app(get_settings())) as c:
+        file_id = upload(c, world["citizen"], fake_storage)
+        res = c.post("/api/v1/ewaste/classify", headers=world["citizen"], json={"file_id": file_id}).json()
+    assert res["status"] == "ok" and res["predicted_category"] == "chargers_adapters" and res["error_code"] is None

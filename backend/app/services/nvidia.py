@@ -66,15 +66,26 @@ def strip_reasoning(text: str) -> str:
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
-def extract_json_object(text: str) -> dict[str, Any] | None:
+def extract_json_object(text: str, required_key: str | None = None) -> dict[str, Any] | None:
+    """Find the JSON object a model meant as its answer.
+
+    Models sometimes surround the answer with prose or reasoning that itself
+    contains braces, so greedy regex matching fails. Instead, try decoding at
+    every "{" and keep the last complete object (optionally one containing
+    ``required_key``).
+    """
     import json
 
     text = re.sub(r"```(?:json)?", "", text)
-    match = re.search(r"\{.*\}", text, flags=re.S)
-    if not match:
-        return None
-    try:
-        value = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None
-    return value if isinstance(value, dict) else None
+    decoder = json.JSONDecoder()
+    found: dict[str, Any] | None = None
+    for i, ch in enumerate(text):
+        if ch != "{":
+            continue
+        try:
+            value, _end = decoder.raw_decode(text, i)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict) and (required_key is None or required_key in value):
+            found = value
+    return found
