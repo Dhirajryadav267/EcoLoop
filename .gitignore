@@ -30,3 +30,6 @@ ml/models/*.onnx
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local AI model probe output
+backend/scripts/probe_results.json
