@@ -61,4 +61,20 @@ describe("switching accounts before setup is finished", () => {
     expect(await screen.findByRole("heading", { name: "Live near you" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "You're still signed in" })).toBeNull();
   });
+
+  it("skips setup when the server says the account is already set up", async () => {
+    // The browser still thinks setup is pending; the server knows better.
+    let calls = 0;
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      if (url === "/auth/me") {
+        calls += 1;
+        return { data: calls === 1 ? PENDING : { ...PENDING, onboarding_completed: true, roles: ["citizen"] } };
+      }
+      if (url === "/notifications") return { data: { items: [], unread: 0 } };
+      if (url === "/meta/options") return { data: { roles: [], ngo_kinds: [], business_kinds: [], recycler_kinds: [], vehicle_types: [] } };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    renderRoute("/onboarding", { signedIn: true });
+    expect(await screen.findByRole("heading", { name: "Live near you" })).toBeInTheDocument();
+  });
 });

@@ -1,10 +1,10 @@
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/AuthProvider";
+import { homeFor, useAuth } from "@/features/auth/AuthProvider";
 import { SwitchAccountNote } from "@/features/auth/SwitchAccount";
 import {
   EMPTY_LOCATION,
@@ -37,7 +37,7 @@ import {
   type RecyclerDraft,
   type VolunteerDraft,
 } from "@/features/onboarding/RoleFields";
-import { api, errorMessage } from "@/services/api";
+import { api, errorCode, errorMessage } from "@/services/api";
 import { SELF_SERVICE_ROLES, type Me, type Role } from "@/types/auth";
 import { cn } from "@/utils/cn";
 
@@ -56,6 +56,18 @@ export function OnboardingPage() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
   const { data: options, isError: optionsFailed, refetch } = useOptions();
+
+  // The account may already be set up (e.g. an earlier attempt saved but the
+  // reply was lost, or setup finished in another tab). Trust the server.
+  const syncWithServer = useCallback(async () => {
+    const me = (await api.get<Me>("/auth/me")).data;
+    setUser(me);
+    if (me.onboarding_completed) navigate(homeFor(me), { replace: true });
+    return me;
+  }, [navigate, setUser]);
+  useEffect(() => {
+    syncWithServer().catch(() => undefined);
+  }, [syncWithServer]);
 
   const [fullName, setFullName] = useState(user?.profile?.full_name ?? "");
   const [phone, setPhone] = useState(user?.profile?.phone ?? "");
@@ -158,6 +170,14 @@ export function OnboardingPage() {
       setUser(data);
       navigate("/dashboard", { replace: true });
     } catch (err) {
+      if (errorCode(err) === "already_onboarded") {
+        try {
+          const me = await syncWithServer();
+          if (me.onboarding_completed) return;
+        } catch {
+          /* fall through to the message */
+        }
+      }
       setServerError(errorMessage(err));
     } finally {
       setSaving(false);
