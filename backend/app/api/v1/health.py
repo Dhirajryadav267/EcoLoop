@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import __version__
+from app.core.config import Settings, get_settings
+from app.db.session import get_db
+from app.schemas.health import (
+    ComponentHealth,
+    LivenessResponse,
+    ReadinessResponse,
+    ServicesResponse,
+)
+
+router = APIRouter(prefix="/health", tags=["health"])
+logger = logging.getLogger(__name__)
+
+
+def _check_database(db: Session) -> ComponentHealth:
+    try:
+        db.execute(text("SELECT 1"))
+        return ComponentHealth(status="ok")
+    except Exception:  # noqa: BLE001 - any driver error means "not ready"
+        logger.exception("Database health check failed")
+        return ComponentHealth(status="unavailable", detail="Database is not reachable.")
+
+
+def _configured(flag: bool, missing_hint: str) -> ComponentHealth:
+    return ComponentHealth(status="ok") if flag else ComponentHealth(
+        status="not_configured", detail=missing_hint
+    )
+
+
+@router.get("", response_model=LivenessResponse, summary="Liveness probe")
+def liveness(settings: Settings = Depends(get_settings)) -> LivenessResponse:
+    return LivenessResponse(
+        status="ok",
+        service="ecoloop-api",
+        version=__version__,
+        environment=settings.ENVIRONMENT,
+    )
+
+
+@router.get(
+    "/ready",
+    response_model=ReadinessResponse,
+    summary="Readiness probe (checks database connectivity)",
+    responses={503: {"model": ReadinessResponse}},
+)
+def readiness(response: Response, db: Session = Depends(get_db)) -> ReadinessResponse:
+    database = _check_database(db)
+    if database.status != "ok":
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return ReadinessResponse(status="degraded", database=database)
+    return ReadinessResponse(status="ok", database=database)
+
+
+@router.get("/services", response_model=ServicesResponse, summary="Integration status")
+def services(
+    db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
+) -> ServicesResponse:
+    dialect = db.get_bind().dialect.name
+    return ServicesResponse(
+        database=_check_database(db),
+        database_backend=dialect if dialect in ("postgresql", "sqlite") else "other",
+        storage=_configured(
+            settings.storage_configured,
+            "Supabase Storage is not configured, so photo and document uploads are off.",
+        ),
+        google_oauth=_configured(
+            settings.google_oauth_configured,
+            "Google Sign-In is off. Email and password sign-in is unaffected.",
+        ),
+        nvidia_ai=_configured(
+            settings.nvidia_configured,
+            "AI assistance is off. All workflows use their non-AI fallbacks.",
+        ),
+        geocoding=_configured(
+            bool(settings.NOMINATIM_USER_AGENT),
+            "Address lookup is off until NOMINATIM_USER_AGENT is set.",
+        ),
+        routing=_configured(
+            bool(settings.OSRM_URL),
+            "Routing is off. Maps show straight-line distance only.",
+        ),
+    )
