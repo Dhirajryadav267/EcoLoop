@@ -11,7 +11,7 @@ interface Msg {
 }
 
 /** Floating help assistant for signed-in users. It has no access to personal data. */
-export function AssistantWidget() {
+export function AssistantWidget({ raised = false }: { raised?: boolean }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -43,7 +43,7 @@ export function AssistantWidget() {
   };
 
   return (
-    <div className="fixed right-4 z-50" style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}>
+    <div className={raised ? "fixed right-4 z-50 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4" : "fixed right-4 z-50 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"}>
       {open ? (
         <div className="flex h-[28rem] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-xl" role="dialog" aria-label="EcoLoop assistant">
           <div className="flex items-center justify-between border-b bg-forest-900 px-4 py-3 text-white">

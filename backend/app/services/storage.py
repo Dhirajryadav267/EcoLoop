@@ -112,6 +112,22 @@ def signed_download_url(object_key: str, expires_in: int = 3600) -> str | None:
     return base + res.json()["signedURL"]
 
 
+def signed_download_urls(object_keys: list[str], expires_in: int = 3600) -> dict[str, str]:
+    """Sign many objects in one request (POST /object/sign/{bucket} {paths})."""
+    if not object_keys:
+        return {}
+    base, key, bucket = _config()
+    res = _request("POST", f"{base}/object/sign/{quote(bucket)}", key, json={"expiresIn": expires_in, "paths": object_keys})
+    if res.status_code != 200:
+        logger.warning("Batch signing failed", extra={"status": res.status_code})
+        return {}
+    out: dict[str, str] = {}
+    for item in res.json():
+        if item.get("signedURL") and item.get("path"):
+            out[item["path"]] = base + item["signedURL"]
+    return out
+
+
 def bucket_info() -> BucketInfo:
     base, key, bucket = _config()
     res = _request("GET", f"{base}/bucket/{quote(bucket)}", key)

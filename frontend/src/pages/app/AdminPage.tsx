@@ -514,7 +514,11 @@ export function AdminPage() {
           <h1 className="font-display text-3xl font-semibold tracking-tight text-forest-950">Administration</h1>
           <p className="mt-1 text-muted-foreground">Every figure here is calculated from database records.</p>
         </div>
-        <Button asChild variant="outline"><Link to="/admin/verifications">Partner verification</Link></Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/admin/verifications">Partner verification</Link></Button>
+          <Button asChild variant="outline"><Link to="/status">Platform status</Link></Button>
+          <Button asChild variant="outline"><a href="/api/docs" target="_blank" rel="noreferrer">API documentation</a></Button>
+        </div>
       </div>
       <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
         {TABS.map((t) => (

@@ -142,3 +142,15 @@ def view_url(file: StoredFile | None) -> str | None:
         return storage.signed_download_url(file.storage_key, expires_in=3600)
     except AppError:
         return None
+
+
+def view_urls(files: list[StoredFile]) -> dict[uuid.UUID, str]:
+    """Short-lived links for many files with one storage request."""
+    ready = [f for f in files if f.status == FileStatus.READY.value]
+    if not ready:
+        return {}
+    try:
+        signed = storage.signed_download_urls([f.storage_key for f in ready], expires_in=3600)
+    except AppError:
+        return {}
+    return {f.id: signed[f.storage_key] for f in ready if f.storage_key in signed}

@@ -131,6 +131,9 @@ class FakeStorage:
     def signed_download_url(self, key: str, expires_in: int = 3600) -> str:
         return f"https://storage.test/view/{key}"
 
+    def signed_download_urls(self, keys: list[str], expires_in: int = 3600) -> dict[str, str]:
+        return {k: f"https://storage.test/view/{k}" for k in keys}
+
     def bucket_info(self):  # type: ignore[no-untyped-def]
         from app.services.storage import BucketInfo
 
@@ -142,6 +145,6 @@ def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorage:
     from app.services import storage
 
     fake = FakeStorage()
-    for name in ("create_signed_upload_url", "download", "delete", "signed_download_url", "bucket_info"):
+    for name in ("create_signed_upload_url", "download", "delete", "signed_download_url", "signed_download_urls", "bucket_info"):
         monkeypatch.setattr(storage, name, getattr(fake, name))
     return fake

@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ScrollToHash } from "@/app/ScrollToHash";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { FullPageSpinner, RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
+import { AppLayout } from "@/layouts/AppLayout";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { DashboardPage } from "@/pages/app/DashboardPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -17,6 +18,7 @@ import {
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage";
 import { NotificationsPage } from "@/features/notifications/Notifications";
+import { EwastePage, FoodRescuePage } from "@/pages/InfoPages";
 import { LandingPage } from "@/pages/LandingPage";
 import { MyDonationsPage } from "@/pages/food/MyDonationsPage";
 import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
@@ -40,37 +42,41 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<FullPageSpinner />}>
     <Routes>
+      {/* Public website */}
       <Route element={<PublicLayout />}>
         <Route index element={<LandingPage />} />
-        <Route path="status" element={<StatusPage />} />
-
+        <Route path="food-rescue" element={<FoodRescuePage />} />
+        <Route path="e-waste" element={<EwastePage />} />
         <Route path="login" element={<RedirectIfAuthenticated><LoginPage /></RedirectIfAuthenticated>} />
         <Route path="register" element={<RedirectIfAuthenticated><RegisterPage /></RedirectIfAuthenticated>} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
-        <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
-
         <Route path="set-password" element={<RequireAuth allowPending="password"><SetPasswordPage /></RequireAuth>} />
         <Route path="onboarding" element={<RequireAuth allowPending="onboarding"><OnboardingPage /></RequireAuth>} />
-        <Route path="dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
-        <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/* Signed-in app */}
+      <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+        <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="account" element={<AccountPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="food/donations" element={<RequireAuth role="food_donor"><MyDonationsPage /></RequireAuth>} />
         <Route path="food/donations/new" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />
         <Route path="food/donations/:id/edit" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />
-        <Route path="food/donations/:id" element={<RequireAuth><DonationDetailPage /></RequireAuth>} />
+        <Route path="food/donations/:id" element={<DonationDetailPage />} />
         <Route path="food/discover" element={<RequireAuth role="ngo"><DiscoverPage /></RequireAuth>} />
         <Route path="food/requests" element={<RequireAuth role="ngo"><NgoRequestsPage /></RequireAuth>} />
         <Route path="ewaste/requests" element={<RequireAuth role="citizen"><MyEwasteRequestsPage /></RequireAuth>} />
         <Route path="ewaste/requests/new" element={<RequireAuth role="citizen"><NewEwasteRequestPage /></RequireAuth>} />
-        <Route path="ewaste/requests/:id" element={<RequireAuth><EwasteRequestDetailPage /></RequireAuth>} />
+        <Route path="ewaste/requests/:id" element={<EwasteRequestDetailPage />} />
         <Route path="ewaste/recycler" element={<RequireAuth role="recycler"><RecyclerRequestsPage /></RequireAuth>} />
-        <Route path="pickups" element={<RequireAuth><MyPickupsPage /></RequireAuth>} />
+        <Route path="pickups" element={<MyPickupsPage />} />
         <Route path="admin" element={<RequireAuth role="admin"><AdminPage /></RequireAuth>} />
         <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
-
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="status" element={<RequireAuth role="admin"><StatusPage /></RequireAuth>} />
       </Route>
     </Routes>
     </Suspense>
