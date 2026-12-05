@@ -308,6 +308,12 @@ export function EwasteRequestDetailPage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <MapView className="h-56" points={[{ id: r.id, lat: exact?.latitude ?? r.approx_latitude, lng: exact?.longitude ?? r.approx_longitude, label: "Pickup", approximate: !exact }]} />
+              {exact && r.viewer_role === "recycler" && (
+                <a className="inline-block text-primary underline" target="_blank" rel="noopener noreferrer"
+                  href={`https://www.openstreetmap.org/directions?route=%3B${exact.latitude}%2C${exact.longitude}`}>
+                  Get directions (OpenStreetMap)
+                </a>
+              )}
               <p><span className="text-muted-foreground">Available:</span> {formatDateTime(r.preferred_from)} – {formatDateTime(r.preferred_to)}</p>
               {r.notes && <p><span className="text-muted-foreground">Notes:</span> {r.notes}</p>}
               {r.pickup && (

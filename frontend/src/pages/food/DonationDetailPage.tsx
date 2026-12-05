@@ -311,6 +311,12 @@ export function DonationDetailPage() {
                   Open in OpenStreetMap
                 </a>
               )}
+              {exact && d.viewer_role !== "donor" && (
+                <a className="ml-4 mt-2 inline-block text-sm text-primary underline" target="_blank" rel="noopener noreferrer"
+                  href={`https://www.openstreetmap.org/directions?route=%3B${exact.latitude}%2C${exact.longitude}`}>
+                  Get directions
+                </a>
+              )}
               {d.pickup_notes && <p className="mt-2 text-sm"><span className="text-muted-foreground">Instructions:</span> {d.pickup_notes}</p>}
             </CardContent>
           </Card>

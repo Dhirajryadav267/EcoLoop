@@ -5,6 +5,7 @@ from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_client, get_current_user, get_user_allowing_pending
@@ -159,6 +160,30 @@ def reset_password(
     rate_limit.hit(db, f"reset:ip:{client.ip}", limit=20, window_seconds=3600)
     auth_service.reset_password(db, body.token, body.new_password, client)
     return MessageResponse(message="Your password has been reset. You can now sign in.")
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+@router.post("/email/verify", response_model=MessageResponse, summary="Confirm an email address from the emailed link")
+def verify_email(body: VerifyEmailRequest, db: Session = Depends(get_db), client: Client = Depends(get_client)) -> MessageResponse:
+    rate_limit.hit(db, f"verify:ip:{client.ip}", limit=30, window_seconds=3600)
+    auth_service.confirm_email(db, body.token, client)
+    return MessageResponse(message="Your email address is confirmed.")
+
+
+@router.post("/email/resend", response_model=MessageResponse, summary="Send a new confirmation email")
+def resend_verification(user: User = Depends(get_user_allowing_pending), db: Session = Depends(get_db),
+                        settings: Settings = Depends(get_settings)) -> MessageResponse:
+    if user.email_verified:
+        return MessageResponse(message="Your email address is already confirmed.")
+    if not settings.smtp_configured:
+        raise AppError(503, "email_unavailable", "Email isn't available right now. Please try again later.")
+    rate_limit.hit(db, f"verify:resend:{user.id}", limit=3, window_seconds=3600)
+    auth_service.send_verification_email(db, user)
+    db.commit()
+    return MessageResponse(message=f"We've sent a new confirmation link to {user.email}.")
 
 
 # --- Google ----------------------------------------------------------------------

@@ -179,10 +179,22 @@ def test_profile_rejects_half_coordinates(client: TestClient) -> None:
 
 
 # --- Passwords -------------------------------------------------------------------------
-def test_password_reset_flow(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_password_reset_flow(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import notifications
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.org")
+    monkeypatch.setenv("SMTP_FROM", "EcoLoop <noreply@example.org>")
+    get_settings.cache_clear()
     sent: list[str] = []
-    monkeypatch.setattr(auth_service, "send_email", lambda to, subject, body: sent.append(body) or True)
+    monkeypatch.setattr(notifications, "send_email", lambda to, subject, body: sent.append(body) or True)
+    with TestClient(create_app(get_settings())) as client:
+        _password_reset_flow(client, sent)
+    get_settings.cache_clear()
+
+
+def _password_reset_flow(client: TestClient, sent: list[str]) -> None:
     old_session = register(client)
+    sent.clear()  # drop the registration confirmation email
 
     res = client.post("/api/v1/auth/password/forgot", json={"email": "asha@example.org"})
     assert res.status_code == 202

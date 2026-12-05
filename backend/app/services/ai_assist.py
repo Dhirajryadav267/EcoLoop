@@ -277,5 +277,7 @@ def assistant(db: Session, user_id: uuid.UUID, messages: list[dict[str, str]], p
              int((time.perf_counter() - started) * 1000), str(exc))
         return AssistantReply(_faq_answer(question), "faq")
     _log(db, user_id, "assistant", "nvidia", res.model, "ok", res.latency_ms)
-    answer = res.text.strip()[:1500]
+    # Some models emit LaTeX arrows or markdown emphasis; keep plain text.
+    answer = re.sub(r"\$\\(?:rightarrow|to|Rightarrow)\$", "→", res.text)
+    answer = re.sub(r"\*\*(.+?)\*\*", r"\1", answer).strip()[:1500]
     return AssistantReply(answer or _faq_answer(question), "ai" if answer else "faq")

@@ -37,8 +37,8 @@ Development is phased. See **[TODO.md](TODO.md)** for the checklist.
 | 3 | Food rescue | **Done** |
 | 4 | E-waste | **Done** |
 | 5 | AI integration | **Done** |
-| 6 | Maps & notifications | Next |
-| 7 | Administration & analytics | Planned |
+| 6 | Maps & notifications | **Done** |
+| 7 | Administration & analytics | Next |
 | 8 | Quality, security review, final docs | Planned |
 
 What works today:

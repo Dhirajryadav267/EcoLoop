@@ -84,6 +84,14 @@ Admins are granted with **GitHub → Actions → "Grant admin" → Run workflow*
 
 The same command can be run from a terminal with `DATABASE_URL` set: `python -m app.cli grant-admin you@example.org`.
 
+## Email confirmation
+
+Email-and-password sign-ups get a single-use **confirmation link** (valid 48 hours) through `POST /auth/email/verify`. The dashboard shows a banner with **Resend link** (`POST /auth/email/resend`, 3 per hour) until the address is confirmed. Google sign-ups are confirmed by Google. A password reset also confirms the address.
+
+## What is emailed
+
+EcoLoop emails **only account matters**: the confirmation link, the password-reset link, and "your password was changed / reset". Everything about donations, collections, pickups and verification is an **in-app notification** (bell icon). This keeps sending well within free SMTP limits, such as Gmail's daily cap. Emails are sent after the HTTP response, so nobody waits for SMTP.
+
 ## Email (optional, free)
 
 Password-reset emails use SMTP. With Gmail: turn on 2-Step Verification, create an **App password**, then set:

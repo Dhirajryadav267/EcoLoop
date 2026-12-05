@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/Logo";
 import { AssistantWidget } from "@/features/assistant/AssistantWidget";
+import { NotificationBell } from "@/features/notifications/Notifications";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { cn } from "@/utils/cn";
@@ -58,6 +59,7 @@ export function PublicLayout() {
           <div className="hidden items-center gap-2 md:flex">
             {status === "loading" ? null : user ? (
               <>
+                <NotificationBell />
                 <NavLink to="/dashboard" className={navLink}>
                   Dashboard
                 </NavLink>
@@ -84,6 +86,8 @@ export function PublicLayout() {
               </>
             )}
           </div>
+          <div className="flex items-center gap-1 md:hidden">
+          {user && <NotificationBell />}
           <button
             type="button"
             className="rounded-md p-2 hover:bg-muted md:hidden"
@@ -94,6 +98,7 @@ export function PublicLayout() {
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
+          </div>
         </div>
         {open && (
           <nav id="mobile-nav" aria-label="Main" className="border-t px-4 pb-4 pt-2 md:hidden">

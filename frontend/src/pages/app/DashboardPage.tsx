@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ConfirmEmailBanner } from "@/pages/auth/VerifyEmailPage";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
 import { ROLE_LABELS } from "@/types/auth";
 
@@ -32,6 +33,7 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <ConfirmEmailBanner />
       <h1 className="font-display text-3xl font-semibold tracking-tight text-forest-950 sm:text-4xl">Hello, {firstName}</h1>
       <p className="mt-2 text-muted-foreground">Here's an overview of your EcoLoop account.</p>
 

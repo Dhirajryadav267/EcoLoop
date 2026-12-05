@@ -74,9 +74,14 @@
 - [ ] Train and evaluate a local model (needs a license-checked dataset; no accuracy claimed until `evaluation.json` exists)
 - [ ] Admin analytics summary (Phase 7, with the admin dashboard)
 
-## Phase 6 — Maps & notifications
-- [ ] Leaflet maps, Nominatim lookups (cached, rate-limited), optional OSRM
-- [ ] In-app notifications, unread counts; optional SMTP email
+## Phase 6 — Maps & notifications ✅
+- [x] Leaflet/OSM maps: location picker, donation/collection maps, discovery map (approximate circles until accepted)
+- [x] Nominatim search + reverse geocoding (deliberate lookups, cached 30 days, global 1 req/s, identifying User-Agent)
+- [x] Straight-line distances only (labelled); "Get directions" opens OpenStreetMap; optional OSRM endpoint when `OSRM_URL` is set
+- [x] In-app notifications for every workflow event, bell with unread count, notifications page, mark read / all read
+- [x] Broadcasts: new listing → nearby verified NGOs that accept the category; new partner → admins; re-verification → admins
+- [x] Email only for account matters (owner's decision, to stay within free SMTP limits): confirmation link on sign-up, password reset, password changed; sent after the response
+- [x] Tests: 141 backend, 22 frontend
 
 ## Phase 7 — Administration & analytics
 - [ ] User/role management, partner verification, workflow monitoring, audit log viewer

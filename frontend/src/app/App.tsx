@@ -18,6 +18,8 @@ import {
   SetPasswordPage,
 } from "@/pages/auth/PasswordPages";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
+import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage";
+import { NotificationsPage } from "@/features/notifications/Notifications";
 import { LandingPage } from "@/pages/LandingPage";
 import { DiscoverPage } from "@/pages/food/DiscoverPage";
 import { DonationDetailPage } from "@/pages/food/DonationDetailPage";
@@ -41,6 +43,8 @@ export function AppRoutes() {
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
+        <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
 
         <Route path="set-password" element={<RequireAuth allowPending="password"><SetPasswordPage /></RequireAuth>} />
         <Route path="onboarding" element={<RequireAuth allowPending="onboarding"><OnboardingPage /></RequireAuth>} />

@@ -11,12 +11,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 
 from app import __version__
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.services import notifications
 
 logger = logging.getLogger("app")
 
@@ -93,7 +95,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=503,
             )
         else:
-            response = await call_next(request)
+            outbox, token = notifications.start_outbox()
+            try:
+                response = await call_next(request)
+            finally:
+                notifications.end_outbox(token)
+            if outbox:
+                # Account emails go out after the response, so users never wait for SMTP.
+                response.background = BackgroundTask(notifications.send_all, list(outbox))
         response.headers["X-Request-ID"] = request_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         logger.info(

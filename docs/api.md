@@ -118,6 +118,17 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | GET | `/ewaste/guide/{slug}` | — | Curated preparation guidance |
 | GET | `/admin/ai/status` | admin | Models, threshold, 7-day call stats |
 
+### Notifications, email confirmation, routing (Phase 6)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/notifications?unread_only=&limit=` | signed in | Own notifications + unread count |
+| GET | `/notifications/unread-count` | signed in | |
+| POST | `/notifications/{id}/read` · `/notifications/read-all` | signed in | Only your own |
+| POST | `/auth/email/verify` | — | `{token}` from the confirmation email |
+| POST | `/auth/email/resend` | signed in | New confirmation link (old ones stop working) |
+| GET | `/geo/route` | signed in | OSRM driving route; 503 unless `OSRM_URL` is set |
+
 ## Planned endpoint groups
 
-`/notifications` (6), `/analytics` (7), `/admin` (7).
+`/analytics` (7), `/admin` (7).

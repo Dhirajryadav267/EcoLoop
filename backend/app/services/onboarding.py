@@ -22,6 +22,7 @@ from app.schemas.onboarding import (
     VolunteerDetails,
 )
 from app.services import audit
+from app.services.notifications import admin_ids, notify
 from app.services.serializers import LOCATION_FIELDS
 from app.services.auth import Client, load_user
 from app.services.passwords import password_problem
@@ -96,6 +97,11 @@ def complete_onboarding(db: Session, user: User, body: OnboardingRequest, client
         if role not in user.role_set:
             user.roles.append(UserRole(role=role.value))
     user.onboarding_completed = True
+    for org in user.organizations:
+        if org.verification_status == VerificationStatus.PENDING.value:
+            kind = {"ngo": "NGO", "recycler": "recycler", "food_business": "food business"}[org.kind]
+            notify(db, admin_ids(db), "admin.verification_needed", f"New {kind} to verify: {org.name}",
+                   f"{org.city}. Registration: {org.registration_number or 'not given'}.", "/admin/verifications")
     audit.record(db, "auth.onboarding_completed", actor_id=user.id, entity_type="user", entity_id=user.id,
                  details={"roles": [r.value for r in body.roles], "password_set": bool(body.password)},
                  ip=client.ip)
@@ -165,6 +171,8 @@ def update_organization(db: Session, user: User, org_id: uuid.UUID, body: Organi
         org.verified_at = None
         org.verified_by_id = None
         org.verification_note = "Details changed; awaiting re-verification."
+        notify(db, admin_ids(db), "admin.verification_needed", f"{org.name} changed its details",
+               "Its name or registration number changed, so it needs re-verifying.", "/admin/verifications")
     audit.record(db, "organization.updated", actor_id=user.id, entity_type="organization", entity_id=org.id,
                  details={"fields": sorted(body.model_dump(exclude_unset=True)), "reverify": identity_changed},
                  ip=client.ip)
@@ -180,6 +188,10 @@ def decide_verification(db: Session, admin: User, org_id: uuid.UUID, body: Verif
     org.verification_note = body.note
     org.verified_at = utcnow() if body.decision == VerificationStatus.VERIFIED else None
     org.verified_by_id = admin.id
+    verified = body.decision == VerificationStatus.VERIFIED
+    notify(db, [org.owner_user_id], f"organization.{body.decision.value}",
+           f"{org.name} is verified" if verified else f"{org.name} wasn't approved",
+           "Partner features are now available." if verified else body.note, "/dashboard")
     audit.record(db, f"organization.{body.decision.value}", actor_id=admin.id, entity_type="organization",
                  entity_id=org.id, details={"note": body.note}, ip=client.ip)
     db.commit()

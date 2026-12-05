@@ -23,12 +23,11 @@ from app.core.security import (
     utcnow,
     verify_password,
 )
-from app.models.auth_support import PasswordResetToken
+from app.models.auth_support import EmailVerificationToken, PasswordResetToken
 from app.models.enums import Role
 from app.models.identity import Profile, RefreshToken, User, UserRole
 from app.schemas.auth import MeResponse, ProfileOut
 from app.services import audit
-from app.services.email import send_email
 from app.services.passwords import password_problem
 from app.services.serializers import organization_out, volunteer_out
 
@@ -221,6 +220,7 @@ def register(db: Session, email: str, password: str, full_name: str, client: Cli
         raise AppError(409, "email_taken", "An account with this email already exists. Try signing in.")
     audit.record(db, "auth.registered", actor_id=user.id, entity_type="user", entity_id=user.id,
                  details={"method": "password"}, ip=client.ip)
+    send_verification_email(db, user)
     session = issue_session(db, user, client)
     session.user = load_user(db, user.id)  # type: ignore[assignment]  # fresh, with relationships
     return session
@@ -251,6 +251,10 @@ def change_password(db: Session, user: User, current: str | None, new: str, clie
     _check_password(new, user.email)
     user.password_hash = hash_password(new)
     user.must_change_password = False
+    from app.services.notifications import notify
+
+    notify(db, [user.id], "account.password_changed", "Your password was changed",
+           "If this wasn't you, reset your password straight away.", "/account", email=True)
     audit.record(db, "auth.password_changed", actor_id=user.id, entity_type="user", entity_id=user.id, ip=client.ip)
     db.commit()
 
@@ -277,18 +281,20 @@ def request_password_reset(db: Session, email: str, client: Client) -> None:
     db.commit()
 
     link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
-    sent = send_email(
-        user.email,
-        "Reset your EcoLoop password",
-        f"Someone asked to reset the password for your EcoLoop account.\n\n"
-        f"Open this link within {settings.PASSWORD_RESET_MINUTES} minutes to choose a new password:\n{link}\n\n"
-        "If this wasn't you, you can ignore this email.",
-    )
-    if not sent:
-        if settings.is_production:
-            logger.warning("Password reset requested but email is not configured; no link was sent.")
-        else:
-            logger.info("Password reset link (email not configured)", extra={"link": link})
+    if settings.smtp_configured:
+        from app.services.notifications import queue_email
+
+        queue_email(
+            user.email,
+            "Reset your EcoLoop password",
+            f"Someone asked to reset the password for your EcoLoop account.\n\n"
+            f"Open this link within {settings.PASSWORD_RESET_MINUTES} minutes to choose a new password:\n{link}\n\n"
+            "If this wasn't you, you can ignore this email.",
+        )
+    elif settings.is_production:
+        logger.warning("Password reset requested but email is not configured; no link was sent.")
+    else:
+        logger.info("Password reset link (email not configured)", extra={"link": link})
 
 
 def reset_password(db: Session, raw: str, new: str, client: Client) -> None:
@@ -307,8 +313,54 @@ def reset_password(db: Session, raw: str, new: str, client: Client) -> None:
     user.email_verified = True  # the link proved control of the mailbox
     token.used_at = now
     revoke_all_sessions(db, user.id)
+    from app.services.notifications import notify
+
+    notify(db, [user.id], "account.password_reset", "Your password was reset",
+           "You've been signed out everywhere. If this wasn't you, contact the EcoLoop team.", "/account", email=True)
     audit.record(db, "auth.password_reset", actor_id=user.id, entity_type="user", entity_id=user.id, ip=client.ip)
     db.commit()
+
+
+# --- Email confirmation ------------------------------------------------------------------
+VERIFY_HOURS = 48
+
+
+def send_verification_email(db: Session, user: User) -> None:
+    """Issue a single-use confirmation link (older unused links stop working)."""
+    settings = get_settings()
+    if user.email_verified:
+        return
+    now = utcnow()
+    db.execute(update(EmailVerificationToken)
+               .where(EmailVerificationToken.user_id == user.id, EmailVerificationToken.used_at.is_(None))
+               .values(used_at=now))
+    raw = new_opaque_token()
+    db.add(EmailVerificationToken(user_id=user.id, token_hash=hash_token(raw), expires_at=now + timedelta(hours=VERIFY_HOURS)))
+    db.flush()
+    link = f"{settings.FRONTEND_URL.rstrip('/')}/verify-email?token={raw}"
+    if settings.smtp_configured:
+        from app.services.notifications import queue_email
+
+        queue_email(user.email, "Confirm your EcoLoop email address",
+                    f"Welcome to EcoLoop!\n\nConfirm your email address within {VERIFY_HOURS} hours:\n{link}\n\n"
+                    "If you didn't create an EcoLoop account, you can ignore this email.")
+    elif not settings.is_production:
+        logger.info("Email confirmation link (email not configured)", extra={"link": link})
+
+
+def confirm_email(db: Session, raw: str, client: Client) -> User:
+    now = utcnow()
+    token = db.scalar(select(EmailVerificationToken).where(EmailVerificationToken.token_hash == hash_token(raw)).with_for_update())
+    if token is None or token.used_at is not None or as_utc(token.expires_at) <= now:
+        raise AppError(400, "invalid_verification_token", "This confirmation link is invalid or has expired. Request a new one.")
+    user = load_user(db, token.user_id)
+    if user is None:
+        raise AppError(400, "invalid_verification_token", "This confirmation link is invalid or has expired. Request a new one.")
+    token.used_at = now
+    user.email_verified = True
+    audit.record(db, "auth.email_verified", actor_id=user.id, entity_type="user", entity_id=user.id, ip=client.ip)
+    db.commit()
+    return user
 
 
 # --- Admin bootstrap -----------------------------------------------------------------

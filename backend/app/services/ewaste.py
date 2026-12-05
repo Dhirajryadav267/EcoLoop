@@ -60,6 +60,7 @@ from app.schemas.ewaste import (
 from app.schemas.food import Party, TimelineEvent
 from app.schemas.onboarding import LocationOut
 from app.services import audit, rate_limit, storage, uploads
+from app.services.notifications import notify, org_owner
 from app.services.auth import Client, load_user
 from app.services.geo import approximate, haversine_km
 from app.services.serializers import LOCATION_FIELDS
@@ -280,6 +281,8 @@ def choose_recycler(db: Session, user: User, request_id: uuid.UUID, org_id: uuid
         raise _err(422, "recycler_not_eligible", "That recycler can't take this request. Choose one marked as a good match.")
     r.recycler_organization_id = org_id
     r.status, r.status_note, r.matched_at = EwasteStatus.MATCHED.value, None, utcnow()
+    notify(db, [org_owner(db, org_id)], "ewaste.matched", "New e-waste collection request",
+           f"{sum(it.quantity for it in r.items)} item(s) in {r.city}. Accept or decline it.", f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.matched", actor_id=user.id, entity_type=ENTITY, entity_id=r.id,
                  details={"recycler": match.name}, ip=client.ip)
     db.commit()
@@ -291,6 +294,8 @@ def cancel(db: Session, user: User, request_id: uuid.UUID, reason: str | None, c
     if _status(r) not in CANCELLABLE:
         raise _err(409, "invalid_transition", "This request can't be cancelled after pickup.")
     r.status, r.status_note = EwasteStatus.CANCELLED.value, reason or "Cancelled by the requester."
+    notify(db, [org_owner(db, r.recycler_organization_id)], "ewaste.cancelled", "A collection request was cancelled",
+           reason, f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.cancelled", actor_id=user.id, entity_type=ENTITY, entity_id=r.id,
                  details={"reason": reason}, ip=client.ip)
     db.commit()
@@ -320,6 +325,8 @@ def recycler_accept(db: Session, user: User, request_id: uuid.UUID, client: Clie
     if _status(r) != EwasteStatus.MATCHED:
         raise _err(409, "invalid_transition", "Only new requests can be accepted.")
     r.status, r.accepted_at = EwasteStatus.ACCEPTED.value, utcnow()
+    notify(db, [r.citizen_user_id], "ewaste.accepted", "A recycler accepted your collection request",
+           "They'll schedule the pickup next.", f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.accepted", actor_id=user.id, entity_type=ENTITY, entity_id=r.id, ip=client.ip)
     db.commit()
     return r
@@ -332,6 +339,7 @@ def recycler_reject(db: Session, user: User, request_id: uuid.UUID, reason: str 
     r.status = EwasteStatus.REJECTED.value
     r.status_note = f"{org.name} couldn't take this request" + (f": {reason}" if reason else ".") + " Choose another recycler."
     r.recycler_organization_id = None
+    notify(db, [r.citizen_user_id], "ewaste.rejected", "Please choose another recycler", r.status_note, f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.rejected", actor_id=user.id, entity_type=ENTITY, entity_id=r.id,
                  details={"reason": reason}, ip=client.ip)
     db.commit()
@@ -350,6 +358,9 @@ def schedule_pickup(db: Session, user: User, request_id: uuid.UUID, body: Schedu
     r.pickup = pickup
     rescheduled = _status(r) == EwasteStatus.PICKUP_SCHEDULED
     r.status = EwasteStatus.PICKUP_SCHEDULED.value
+    notify(db, [r.citizen_user_id], "ewaste.pickup_scheduled", "Pickup rescheduled" if rescheduled else "Pickup scheduled",
+           f"Pickup on {as_utc(body.scheduled_for).strftime('%d %b %Y %H:%M UTC')}" + (f" by {body.collector_name}" if body.collector_name else "") + ".",
+           f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.pickup_rescheduled" if rescheduled else "ewaste.pickup_scheduled", actor_id=user.id,
                  entity_type=ENTITY, entity_id=r.id, ip=client.ip)
     db.commit()
@@ -362,6 +373,7 @@ def record_receipt(db: Session, user: User, request_id: uuid.UUID, body: RecordR
         raise _err(409, "invalid_transition", "Items can only be received after pickup.")
     r.status = EwasteStatus.RECEIVED_BY_RECYCLER.value
     r.received_weight_kg, r.received_notes = body.received_weight_kg, body.notes
+    notify(db, [r.citizen_user_id], "ewaste.received", "The recycler received your items", None, f"/ewaste/requests/{r.id}")
     audit.record(db, "ewaste.received", actor_id=user.id, entity_type=ENTITY, entity_id=r.id,
                  details={"weight_kg": body.received_weight_kg}, ip=client.ip)
     db.commit()
@@ -384,6 +396,11 @@ def recycler_step(db: Session, user: User, request_id: uuid.UUID, step: str, cli
         db.add(ImpactRecord(module="ewaste", source_id=r.id, donor_user_id=r.citizen_user_id, organization_id=org.id,
                             category_slug=None, quantity=sum(it.quantity for it in r.items), unit="items",
                             estimated_meals=None, weight_kg=r.received_weight_kg, completed_at=now))
+    titles = {EwasteStatus.PICKED_UP: "Your items were picked up", EwasteStatus.PROCESSING: "Your items are being processed",
+              EwasteStatus.RECYCLED: "Your items were recycled", EwasteStatus.COMPLETED: "Your e-waste collection is complete"}
+    notify(db, [r.citizen_user_id], f"ewaste.{target.value}", titles[target],
+           "Thank you for recycling responsibly." if target == EwasteStatus.COMPLETED else None,
+           f"/ewaste/requests/{r.id}")
     audit.record(db, f"ewaste.{target.value}", actor_id=user.id, entity_type=ENTITY, entity_id=r.id, ip=client.ip)
     db.commit()
     return r

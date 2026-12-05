@@ -67,6 +67,7 @@ from app.schemas.food import (
 )
 from app.schemas.onboarding import LocationOut
 from app.services import audit, uploads
+from app.services.notifications import nearby_ngo_owners, notify, org_owner
 from app.services.auth import Client, load_user
 from app.services.geo import approximate, bounding_box, haversine_km
 from app.services.serializers import LOCATION_FIELDS
@@ -111,8 +112,11 @@ def expire_due(db: Session) -> None:
             FoodRequest.status.in_([RequestStatus.PENDING.value, RequestStatus.ACCEPTED.value]),
         ).values(status=RequestStatus.CANCELLED.value, decided_at=now, decision_note="The donation expired.")
     )
-    for donation_id in due:
+    for donation_id, donor_id, title in db.execute(
+        select(FoodDonation.id, FoodDonation.donor_user_id, FoodDonation.title).where(FoodDonation.id.in_(due))
+    ).all():
         audit.record(db, "food.expired", entity_type=ENTITY, entity_id=donation_id)
+        notify(db, [donor_id], "food.expired", f"“{title}” expired", "It wasn't picked up before the pickup deadline.", f"/food/donations/{donation_id}")
     db.commit()
 
 
@@ -204,6 +208,15 @@ def _check_publishable(d: FoodDonation) -> None:
         raise _err(422, "already_expired", "This food's “safe until” time has passed, so it can't be listed.")
 
 
+def _announce(db: Session, d: FoodDonation) -> None:
+    """Tell verified NGOs whose service area covers the pickup point (in-app)."""
+    category = db.get(FoodCategoryRow, d.category_slug)
+    notify(db, nearby_ngo_owners(db, d.latitude, d.longitude, d.category_slug, exclude=d.donor_user_id),
+           "food.new_listing", f"New donation near you: {d.title}",
+           f"{d.quantity:g} {d.quantity_unit} of {category.label.lower() if category else d.category_slug} in {d.city}. "
+           f"Pickup by {as_utc(d.pickup_deadline).strftime('%d %b %H:%M UTC')}.", f"/food/donations/{d.id}")
+
+
 def create(db: Session, user: User, body: DonationFields, publish: bool, client: Client) -> FoodDonation:
     if Role.FOOD_DONOR not in user.role_set:
         raise _err(403, "forbidden", "Only food donors can list donations.")
@@ -217,6 +230,7 @@ def create(db: Session, user: User, body: DonationFields, publish: bool, client:
         d.status = DonationStatus.AVAILABLE.value
         d.published_at = utcnow()
         audit.record(db, "food.published", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
+        _announce(db, d)
     db.commit()
     return d
 
@@ -245,6 +259,7 @@ def publish(db: Session, user: User, donation_id: uuid.UUID, client: Client) -> 
     d.status = DonationStatus.AVAILABLE.value
     d.published_at = utcnow()
     audit.record(db, "food.published", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
+    _announce(db, d)
     db.commit()
     return d
 
@@ -268,7 +283,10 @@ def cancel(db: Session, user: User, donation_id: uuid.UUID, reason: str | None, 
         raise _bad_state("cancelled")
     d.status = DonationStatus.CANCELLED.value
     d.status_note = reason or "Cancelled by the donor."
+    affected = [org_owner(db, r.ngo_organization_id) for r in d.requests if r.status in (RequestStatus.PENDING.value, RequestStatus.ACCEPTED.value)]
     _close_requests(d, "The donor cancelled this donation.", [RequestStatus.PENDING, RequestStatus.ACCEPTED])
+    notify(db, [*affected, d.pickup.assignee_user_id if d.pickup else None], "food.cancelled", f"“{d.title}” was cancelled",
+           reason or "The donor cancelled this donation.", f"/food/donations/{d.id}")
     audit.record(db, "food.cancelled", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"reason": reason}, ip=client.ip)
     db.commit()
@@ -305,6 +323,8 @@ def request_donation(db: Session, user: User, donation_id: uuid.UUID, message: s
     except IntegrityError:  # concurrent duplicate
         db.rollback()
         raise _err(409, "already_requested", "Your NGO has already requested this donation.")
+    notify(db, [d.donor_user_id], "food.requested", f"{org.name} requested “{d.title}”",
+           message or "Review the request and accept the organization you want to give it to.", f"/food/donations/{d.id}")
     audit.record(db, "food.requested", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"ngo": org.name}, ip=client.ip)
     db.commit()
@@ -339,6 +359,10 @@ def accept_request(db: Session, user: User, request_id: uuid.UUID, note: str | N
         if other.id != req.id and other.status == RequestStatus.PENDING.value:
             other.status, other.decided_at = RequestStatus.REJECTED.value, now
             other.decision_note = "The donor chose another organization."
+            notify(db, [org_owner(db, other.ngo_organization_id)], "food.request_declined", f"“{d.title}” went to another organization",
+                   None, f"/food/donations/{d.id}")
+    notify(db, [org_owner(db, req.ngo_organization_id)], "food.request_accepted", f"Your request for “{d.title}” was accepted",
+           "Assign who will collect it before the pickup deadline.", f"/food/donations/{d.id}")
     d.status = DonationStatus.ACCEPTED.value
     audit.record(db, "food.request_accepted", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"request_id": str(req.id)}, ip=client.ip)
@@ -355,6 +379,8 @@ def reject_request(db: Session, user: User, request_id: uuid.UUID, note: str | N
         raise _err(409, "invalid_transition", "Only pending requests can be declined.")
     req.status, req.decided_at, req.decision_note = RequestStatus.REJECTED.value, utcnow(), note
     _reopen_if_no_pending(d)
+    notify(db, [org_owner(db, req.ngo_organization_id)], "food.request_declined", f"Your request for “{d.title}” was declined",
+           note, f"/food/donations/{d.id}")
     audit.record(db, "food.request_rejected", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"request_id": str(req.id)}, ip=client.ip)
     db.commit()
@@ -378,6 +404,8 @@ def withdraw_request(db: Session, user: User, request_id: uuid.UUID, client: Cli
         d.status = DonationStatus.AVAILABLE.value if as_utc(d.pickup_deadline) > utcnow() else DonationStatus.EXPIRED.value
     else:
         raise _err(409, "invalid_transition", "This request can no longer be withdrawn.")
+    notify(db, [d.donor_user_id], "food.request_withdrawn", f"An organization withdrew its request for “{d.title}”",
+           "Your listing is open to other NGOs again." if d.status == DonationStatus.AVAILABLE.value else None, f"/food/donations/{d.id}")
     audit.record(db, "food.request_withdrawn", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"request_id": str(req.id)}, ip=client.ip)
     db.commit()
@@ -431,6 +459,11 @@ def assign_pickup(db: Session, user: User, donation_id: uuid.UUID, body: AssignP
     if d.pickup is None:
         db.add(pickup)
     d.status = DonationStatus.PICKUP_ASSIGNED.value
+    if assignee_id != user.id:
+        notify(db, [assignee_id], "food.pickup_assigned", f"You've been asked to collect “{d.title}”",
+               f"Pickup by {as_utc(d.pickup_deadline).strftime('%d %b %H:%M UTC')}. Open it for the address and contacts.",
+               f"/food/donations/{d.id}")
+    notify(db, [d.donor_user_id], "food.pickup_assigned", f"A collector is assigned for “{d.title}”", None, f"/food/donations/{d.id}")
     audit.record(db, "food.pickup_assigned", actor_id=user.id, entity_type=ENTITY, entity_id=d.id,
                  details={"to": "ngo_team" if assignee_id == user.id else "volunteer"}, ip=client.ip)
     db.commit()
@@ -446,6 +479,8 @@ def decline_assignment(db: Session, user: User, donation_id: uuid.UUID, client: 
     d.pickup.assignee_user_id = None  # type: ignore[union-attr]
     d.pickup.assigned_at = None  # type: ignore[union-attr]
     d.status = DonationStatus.ACCEPTED.value
+    notify(db, [_ngo_owner(db, d)], "food.pickup_declined", f"The collector handed back “{d.title}”",
+           "Assign your team or another volunteer.", f"/food/donations/{d.id}")
     audit.record(db, "food.pickup_declined", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
     db.commit()
     return d
@@ -467,6 +502,8 @@ def mark_picked_up(db: Session, user: User, donation_id: uuid.UUID, client: Clie
         raise _bad_state("marked as picked up")
     d.pickup.picked_up_at = utcnow()  # type: ignore[union-attr]
     d.status = DonationStatus.PICKED_UP.value
+    notify(db, [i for i in (d.donor_user_id, _ngo_owner(db, d)) if i != user.id], "food.picked_up", f"“{d.title}” was picked up",
+           None, f"/food/donations/{d.id}")
     audit.record(db, "food.picked_up", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
     db.commit()
     return d
@@ -480,6 +517,8 @@ def mark_delivered(db: Session, user: User, donation_id: uuid.UUID, client: Clie
         raise _bad_state("marked as delivered")
     d.pickup.delivered_at = utcnow()  # type: ignore[union-attr]
     d.status = DonationStatus.DELIVERED.value
+    notify(db, [i for i in (d.donor_user_id, _ngo_owner(db, d)) if i != user.id], "food.delivered", f"“{d.title}” was delivered",
+           "The NGO will confirm when it's received." , f"/food/donations/{d.id}")
     audit.record(db, "food.delivered", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
     db.commit()
     return d
@@ -499,6 +538,8 @@ def complete(db: Session, user: User, donation_id: uuid.UUID, client: Client) ->
         estimated_meals=d.quantity if unit in MEAL_UNITS else None,
         weight_kg=d.quantity if unit == QuantityUnit.KG else None, completed_at=now,
     ))
+    notify(db, [d.donor_user_id], "food.completed", f"“{d.title}” reached the people who need it",
+           "Thank you for donating through EcoLoop.", f"/food/donations/{d.id}")
     audit.record(db, "food.completed", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
     db.commit()
     return d
@@ -510,6 +551,7 @@ def admin_remove(db: Session, admin: User, donation_id: uuid.UUID, reason: str, 
         raise _bad_state("removed")
     d.status, d.status_note = DonationStatus.REJECTED.value, reason
     _close_requests(d, "The listing was removed by EcoLoop.", [RequestStatus.PENDING, RequestStatus.ACCEPTED])
+    notify(db, [d.donor_user_id], "food.removed", f"“{d.title}” was removed by EcoLoop", reason, f"/food/donations/{d.id}")
     audit.record(db, "food.removed_by_admin", actor_id=admin.id, entity_type=ENTITY, entity_id=d.id,
                  details={"reason": reason}, ip=client.ip)
     db.commit()

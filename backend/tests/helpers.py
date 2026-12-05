@@ -50,3 +50,5 @@ def onboarding_payload(roles: list[str], **extra: Any) -> dict[str, Any]:
         body["volunteer"] = VOLUNTEER
     body.update(extra)
     return body
+
+FAR_LOCATION = {**LOCATION, "city": "Delhi", "latitude": 28.6139, "longitude": 77.2090}

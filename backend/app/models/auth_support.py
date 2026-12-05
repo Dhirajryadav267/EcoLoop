@@ -25,6 +25,22 @@ class PasswordResetToken(UUIDPrimaryKeyMixin, Base):
     )
 
 
+class EmailVerificationToken(UUIDPrimaryKeyMixin, Base):
+    """Single-use link that confirms a user controls their email address."""
+
+    __tablename__ = "email_verification_tokens"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now()
+    )
+
+
 class RateLimitBucket(Base):
     """Fixed-window counters shared by all serverless instances."""
 
