@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
+from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.background import BackgroundTask
 
 from app import __version__
@@ -56,7 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Everything lives under /api so one Vercel rewrite routes it all to
         # the Python function; other paths are served by the React app.
         openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
-        docs_url="/api/docs",
+        docs_url=None,  # served below with a responsive stylesheet
         redoc_url="/api/redoc",
         lifespan=lifespan,
     )
@@ -122,7 +123,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+    @app.get("/api/docs", include_in_schema=False)
+    def swagger_ui() -> HTMLResponse:
+        page = get_swagger_ui_html(
+            openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+            title="EcoLoop API",
+            oauth2_redirect_url="/api/docs/oauth2-redirect",
+            swagger_ui_parameters={"persistAuthorization": True, "displayRequestDuration": True, "docExpansion": "list"},
+        )
+        html = page.body.decode().replace("</head>", f"<style>{SWAGGER_CSS}</style></head>", 1)
+        return HTMLResponse(html)
+
+    @app.get("/api/docs/oauth2-redirect", include_in_schema=False)
+    def swagger_redirect() -> HTMLResponse:
+        return get_swagger_ui_oauth2_redirect_html()
+
     return app
+
+
+# Swagger UI is fixed-width by default: long paths, badges and tables spill out
+# of narrow windows and the in-app frame. These rules let everything wrap.
+SWAGGER_CSS = """
+html,body{margin:0;background:#fff;overflow-x:hidden}
+.swagger-ui,.swagger-ui *{box-sizing:border-box}
+.swagger-ui .wrapper{max-width:100%;padding:0 20px}
+.swagger-ui .information-container .info{margin:24px 0 12px}
+.swagger-ui .info .title{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:28px;color:#0f2e1d}
+.swagger-ui .info .title small{position:static;top:auto;margin:0}
+.swagger-ui .info .title small pre{margin:0}
+.swagger-ui .info p,.swagger-ui .info li{overflow-wrap:anywhere}
+.swagger-ui .scheme-container{box-shadow:none;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:14px 0;margin:0 0 12px}
+.swagger-ui .scheme-container .schemes{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.swagger-ui .opblock-tag{flex-wrap:wrap;gap:4px;font-size:20px}
+.swagger-ui .opblock-tag small{flex:1 1 200px;padding:0 0 0 10px}
+.swagger-ui .opblock .opblock-summary{flex-wrap:wrap;row-gap:4px;min-width:0}
+.swagger-ui .opblock .opblock-summary-control{min-width:0}
+.swagger-ui .opblock .opblock-summary-path,.swagger-ui .opblock .opblock-summary-path__deprecated{max-width:100%;min-width:0;word-break:break-all;flex-shrink:1}
+.swagger-ui .opblock .opblock-summary-description{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.swagger-ui .opblock .opblock-summary-path-description-wrapper{flex:1 1 0;min-width:0;flex-wrap:wrap;padding-left:4px}
+.swagger-ui .opblock .opblock-summary-control{flex-wrap:nowrap}
+.swagger-ui .opblock-body,.swagger-ui .opblock-section{min-width:0}
+.swagger-ui .table-container,.swagger-ui .responses-inner,.swagger-ui .model-box{overflow-x:auto;max-width:100%}
+.swagger-ui table{width:100%}
+.swagger-ui .parameters-col_description input,.swagger-ui .parameters-col_description select,.swagger-ui .parameters-col_description textarea{max-width:100%}
+.swagger-ui pre,.swagger-ui .microlight,.swagger-ui .highlight-code{max-width:100%;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+.swagger-ui .opblock-description-wrapper p,.swagger-ui .renderedMarkdown p{overflow-wrap:anywhere}
+.swagger-ui .dialog-ux .modal-ux{width:calc(100% - 24px);max-width:650px;max-height:calc(100vh - 40px);overflow-y:auto}
+.swagger-ui .auth-container input[type=text],.swagger-ui .auth-container input[type=password]{max-width:100%}
+.swagger-ui .btn.authorize{border-color:#166534;color:#166534}
+.swagger-ui .btn.authorize svg{fill:#166534}
+@media (max-width:640px){
+  .swagger-ui .wrapper{padding:0 10px}
+  .swagger-ui .info .title{font-size:22px}
+  .swagger-ui .opblock .opblock-summary-method{min-width:56px;padding:6px 0;font-size:12px}
+  .swagger-ui .opblock .opblock-summary-path{font-size:13px;padding:0 6px}
+  .swagger-ui .opblock .opblock-summary-description{flex-basis:100%;padding-left:6px;font-size:12px}
+  .swagger-ui .opblock-tag{font-size:18px;padding:10px 4px}
+  .swagger-ui .opblock-tag small{display:none}
+  .swagger-ui .parameters-col_name{width:35%}
+}
+"""
 
 
 app = create_app()

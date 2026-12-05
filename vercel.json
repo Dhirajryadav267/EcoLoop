@@ -65,7 +65,7 @@
       ]
     },
     {
-      "source": "/api/(docs|redoc)",
+      "source": "/api/(docs|redoc|docs/oauth2-redirect)",
       "headers": [
         {
           "key": "Content-Security-Policy",

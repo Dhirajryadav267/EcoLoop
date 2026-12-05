@@ -27,7 +27,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 function Code({ children }: { children: string }) {
-  return <pre className="overflow-x-auto rounded-lg bg-forest-950 p-3 text-xs leading-relaxed text-lime-100"><code>{children}</code></pre>;
+  return <pre className="max-w-full whitespace-pre-wrap break-all rounded-lg bg-forest-950 p-3 text-xs leading-relaxed text-lime-100"><code>{children}</code></pre>;
 }
 
 /** Gets an access token with email + password. No browser session is created,
@@ -60,15 +60,15 @@ function GetToken() {
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
-    <section aria-labelledby="get-token" className="rounded-xl border bg-card p-5">
+    <section aria-labelledby="get-token" className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
       <h2 id="get-token" className="flex items-center gap-2 font-semibold"><KeyRound className="size-4" aria-hidden="true" /> Get a token with email and password</h2>
       <p className="mt-1 text-sm text-muted-foreground">Any EcoLoop account with a password works. The token acts as that account, so keep it private.</p>
-      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <div className="space-y-1.5">
+      <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor="token-email">Email</Label>
           <Input id="token-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor="token-password">Password</Label>
           <Input id="token-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
@@ -82,9 +82,9 @@ function GetToken() {
             <CopyButton text={token.access_token} label="Copy token" />
           </div>
           <textarea readOnly aria-label="Access token" value={token.access_token} rows={3}
-            className="w-full resize-none rounded-lg border bg-muted/40 p-2 font-mono text-xs" onFocus={(e) => e.target.select()} />
+            className="block w-full min-w-0 resize-none break-all rounded-lg border bg-muted/40 p-2 font-mono text-xs" onFocus={(e) => e.target.select()} />
           <p className="text-xs text-muted-foreground">Use it as a header:</p>
-          <Code>{`curl -H "Authorization: Bearer ${token.access_token.slice(0, 16)}…" ${origin}/api/v1/auth/me`}</Code>
+          <Code>{`curl -H "Authorization: Bearer ${token.access_token.slice(0, 16)}…" \\\n  ${origin}/api/v1/auth/me`}</Code>
         </div>
       )}
     </section>
@@ -94,9 +94,9 @@ function GetToken() {
 function HowTo() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
-    <section aria-labelledby="how-token" className="rounded-xl border bg-card p-5">
+    <section aria-labelledby="how-token" className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
       <h2 id="how-token" className="font-semibold">How to get an HTTP bearer token</h2>
-      <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm">
+      <ol className="mt-3 list-decimal space-y-3 break-words pl-5 text-sm">
         <li>
           <span className="font-medium">In the docs below:</span> click <span className="font-medium">Authorize</span>. Under{" "}
           <span className="font-mono text-xs">OAuth2PasswordBearer</span>, enter your email as <em>username</em> and your password, then
@@ -105,11 +105,12 @@ function HowTo() {
         <li>
           <span className="font-medium">Use the form on this page</span> to get a token and copy it.
         </li>
-        <li>
+        <li className="min-w-0">
           <span className="font-medium">From a script:</span> send your email as <span className="font-mono text-xs">username</span> plus your password as form fields:
           <div className="mt-2">
-            <Code>{`curl -X POST ${origin}/api/v1/auth/token \
-  -d "username=you@example.org" --data-urlencode "password=YOUR_PASSWORD"`}</Code>
+            <Code>{`curl -X POST ${origin}/api/v1/auth/token \\
+  -d "username=you@example.org" \\
+  --data-urlencode "password=YOUR_PASSWORD"`}</Code>
           </div>
           Then send <span className="font-mono text-xs">Authorization: Bearer &lt;access_token&gt;</span> with every request.
         </li>
@@ -125,9 +126,9 @@ function HowTo() {
 export function ApiDocsPage() {
   const [loaded, setLoaded] = useState(false);
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-8 sm:px-6">
+    <div className="mx-auto min-w-0 max-w-7xl space-y-5 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-forest-950">API documentation</h1>
           <p className="mt-1 text-muted-foreground">Every endpoint, with request and response shapes. "Try it out" calls the live API.</p>
         </div>
@@ -135,7 +136,7 @@ export function ApiDocsPage() {
           <a href="/api/docs" target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Open full screen</a>
         </Button>
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <HowTo />
         <GetToken />
       </div>
@@ -145,7 +146,7 @@ export function ApiDocsPage() {
             <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading documentation…
           </p>
         )}
-        <iframe src="/api/docs" title="EcoLoop API documentation" onLoad={() => setLoaded(true)} className="h-[calc(100vh-10rem)] min-h-[36rem] w-full" />
+        <iframe src="/api/docs" title="EcoLoop API documentation" onLoad={() => setLoaded(true)} className="block h-[calc(100dvh-8rem)] min-h-[32rem] w-full" />
       </div>
     </div>
   );
