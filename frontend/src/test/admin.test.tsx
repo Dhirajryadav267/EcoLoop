@@ -38,6 +38,10 @@ function mockGets() {
     const routes: Record<string, unknown> = {
       "/auth/me": ADMIN, "/admin/overview": OVERVIEW, "/admin/users": USERS, "/notifications": { items: [], unread: 0 },
       "/admin/ai/status": { text_model: "m", vision_model: "v", stats: [] },
+      "/admin/history": { items: [{ kind: "food", id: "d1", title: "Veg biryani", subtitle: "", status: "completed", your_role: null,
+        people: [{ label: "Donated by", name: "Ravi" }, { label: "Received by", name: "Annapurna" }], image_url: null, link: "/food/donations/d1",
+        date: today, picked_up_at: null, delivered_at: null, completed: true, reviewed: false, can_rate: false, ratings: [] }] },
+      "/admin/reviews": { stats: { total: 3, average: 4.3, hidden: 0, low: 1, food: 2, ewaste: 1 }, items: [] },
     };
     if (url in routes) return { data: routes[url] };
     throw new AxiosError("unexpected GET " + url, "404");
@@ -51,6 +55,12 @@ describe("admin page", () => {
     expect(await screen.findByText("Waiting for verification")).toBeInTheDocument();
     expect(screen.getByText("120")).toBeInTheDocument();
     expect(screen.getByText(/2 organizations are waiting for verification/)).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Veg biryani" })).toHaveAttribute("href", "/food/donations/d1");
+    expect(screen.getByText(/Donated: Ravi · Received: Annapurna/)).toBeInTheDocument();
+    expect(await screen.findByText("4.3 ★")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Moderate reviews" }));
+    expect(await screen.findByRole("tab", { name: "Reviews", selected: true })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Overview" }));
     await userEvent.click(screen.getByRole("button", { name: "Show as table" }));
     expect(screen.getByRole("columnheader", { name: "Food donations" })).toBeInTheDocument();
   });

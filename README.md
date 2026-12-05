@@ -191,7 +191,7 @@ GitHub → **Actions → Grant admin → Run workflow**, then enter the admin em
 2. **NGOs and recyclers** are created as *pending*. An admin approves them under **Administration → Partner verification**. Only verified partners can request food or receive e-waste collections.
 3. **Donors** post food from **Donate food**; **citizens** request collection from **Recycle e-waste** (take a photo or choose from the gallery).
 4. Everyone follows progress on the detail pages and in **Home → Live near you**; the bell shows what changed.
-5. **Admins** find everything under **Administration**: users (each with their history and ratings), history, reviews, audit log, categories, matching weights, platform status and the API documentation (with help getting a bearer token).
+5. **Admins** find everything under **Administration**. The overview shows platform figures, recent activity (who donated, received and collected) and review health (average rating, low ratings, hidden reviews); the tabs cover users (each with their history and ratings), history, reviews, audit log, categories, matching weights, platform status and the API documentation (with help getting a bearer token).
 
 ## Development and tests
 

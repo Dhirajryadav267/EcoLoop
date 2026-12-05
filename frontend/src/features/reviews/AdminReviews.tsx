@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { EyeOff, Loader2, Eye } from "lucide-react";
+import { EyeOff, Loader2, Eye, Star } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -121,6 +121,54 @@ export function AdminReviewsTab() {
               ) : (
                 <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => hide(r)}><EyeOff aria-hidden="true" /> Hide</Button>
               )}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Overview card: rating health at a glance plus the latest reviews. */
+export function ReviewsOverviewCard({ onSeeAll }: { onSeeAll: () => void }) {
+  const { data, isPending, error } = useQuery({
+    queryKey: ["admin", "reviews", "overview"],
+    queryFn: async () => (await api.get<{ items: AdminReview[]; stats?: ReviewStats }>("/admin/reviews", { params: { limit: 4 } })).data,
+  });
+  const st = data?.stats;
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base"><Star className="size-4 text-forest-700" aria-hidden="true" /> Reviews</CardTitle>
+            <CardDescription>Ratings between donors and NGOs, and citizens and recyclers</CardDescription>
+          </div>
+          <button type="button" onClick={onSeeAll} className="text-sm font-medium text-primary hover:underline">Moderate reviews</button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {isPending && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…</p>}
+        {error && <FormAlert>{errorMessage(error)}</FormAlert>}
+        {st && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <StatTile label="Reviews" value={String(st.total)} note={`${st.food} food · ${st.ewaste} e-waste`} />
+            <StatTile label="Average" value={st.average != null ? `${st.average.toFixed(1)} ★` : "–"} />
+            <StatTile label="1–2 stars" value={String(st.low)} />
+            <StatTile label="Hidden" value={String(st.hidden)} />
+          </div>
+        )}
+        {data && data.items.length === 0 && <p className="text-sm text-muted-foreground">No reviews yet.</p>}
+        <ul className="divide-y text-sm">
+          {data?.items.map((r) => (
+            <li key={r.id} className={cn("py-2", r.hidden_at && "opacity-60")}>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <Stars value={r.rating} />
+                <span className="font-medium">{r.reviewer_name}</span>
+                <span className="text-muted-foreground">→ {r.subject_name}</span>
+                <span className="text-xs text-muted-foreground">· {relative(r.created_at)}</span>
+              </p>
+              {r.comment && <p className="mt-0.5 line-clamp-2 text-muted-foreground">{r.comment}</p>}
             </li>
           ))}
         </ul>

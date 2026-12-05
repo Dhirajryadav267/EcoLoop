@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { History, Loader2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,5 +121,45 @@ export function UserHistoryDialog({ user, onClose }: { user: HistoryUser; onClos
         </div>
       </div>
     </div>
+  );
+}
+
+const STATUS_TEXT = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/_/g, " ");
+
+/** Overview card: the latest donations and collections, with who was involved. */
+export function RecentHistoryCard({ onSeeAll }: { onSeeAll: () => void }) {
+  const { data, isPending, error } = useHistory("/admin/history", "all", { limit: 6 });
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base"><History className="size-4 text-forest-700" aria-hidden="true" /> Recent activity</CardTitle>
+            <CardDescription>Latest donations and collections, and who handled them</CardDescription>
+          </div>
+          <button type="button" onClick={onSeeAll} className="text-sm font-medium text-primary hover:underline">See full history</button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isPending && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…</p>}
+        {error && <FormAlert>{errorMessage(error)}</FormAlert>}
+        {data && data.items.length === 0 && <p className="text-sm text-muted-foreground">No donations or collections yet.</p>}
+        <ul className="divide-y text-sm">
+          {data?.items.map((e) => (
+            <li key={`${e.kind}-${e.id}`} className="py-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <Link to={e.link} className="min-w-0 truncate font-medium text-forest-950 hover:underline">{e.title}</Link>
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]", e.completed ? "bg-forest-100 text-forest-800" : "bg-muted text-muted-foreground")}>
+                  {STATUS_TEXT(e.status)}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {e.kind === "food" ? "Food" : "E-waste"} · {e.people.map((p) => `${p.label.replace(/ by$/, "")}: ${p.name}`).join(" · ")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AdminHistoryTab, UserHistoryDialog } from "@/features/history/AdminHistory";
-import { AdminReviewsTab } from "@/features/reviews/AdminReviews";
+import { AdminHistoryTab, RecentHistoryCard, UserHistoryDialog } from "@/features/history/AdminHistory";
+import { AdminReviewsTab, ReviewsOverviewCard } from "@/features/reviews/AdminReviews";
 import { Loader2, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -60,7 +60,7 @@ function EndLabel({ name, count }: { name: string; count: number }) {
   };
 }
 
-function OverviewTab() {
+function OverviewTab({ go }: { go: (t: Tab) => void }) {
   const { data, isPending, error } = useQuery({ queryKey: ["admin", "overview"], queryFn: async () => (await api.get<Overview>("/admin/overview")).data });
   const summary = useMutation({ mutationFn: async () => (await api.post<{ summary: string; source: string }>("/admin/ai/summary")).data });
   const ai = useQuery({
@@ -152,6 +152,11 @@ function OverviewTab() {
             </ul>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RecentHistoryCard onSeeAll={() => go("history")} />
+        <ReviewsOverviewCard onSeeAll={() => go("reviews")} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -536,7 +541,7 @@ export function AdminPage() {
           </button>
         ))}
       </div>
-      {tab === "overview" && <OverviewTab />}
+      {tab === "overview" && <OverviewTab go={setTab} />}
       {tab === "users" && <UsersTab />}
       {tab === "activity" && <ActivityTab />}
       {tab === "history" && <AdminHistoryTab />}
