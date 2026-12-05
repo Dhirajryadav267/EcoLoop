@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { EwasteGuide } from "@/features/ewaste/EwasteGuide";
 import { CONDITIONS, ewasteKey, useEwasteCategories, type Classification, type EwasteRequest } from "@/features/ewaste/types";
 import { PhotoUpload } from "@/features/food/PhotoUpload";
 import { EMPTY_LOCATION, LocationPicker, toLocation, validateLocation, type LocationDraft, type LocationErrors } from "@/features/onboarding/LocationPicker";
@@ -199,9 +200,7 @@ export function NewEwasteRequestPage() {
                   <TextInput id={`wt-${it.key}`} label="Approx. weight each, kg (if known)" type="number" min={0} step="any" inputMode="decimal" value={it.approx_weight_kg} onChange={(v) => update(it.key, { approx_weight_kg: v })} error={ie.weight} />
                 </div>
                 <TextInput id={`desc-${it.key}`} label="Description (optional)" placeholder="e.g. Dell laptop, screen cracked" value={it.description} onChange={(v) => update(it.key, { description: v })} maxLength={300} />
-                {categories?.find((c) => c.slug === it.confirmed_category)?.description && (
-                  <p className="text-xs text-muted-foreground">{categories.find((c) => c.slug === it.confirmed_category)!.description}</p>
-                )}
+                {it.confirmed_category && <EwasteGuide slug={it.confirmed_category} />}
               </div>
             );
           })}

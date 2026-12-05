@@ -45,6 +45,28 @@ Candidates came from NVIDIA's public model list (`GET /v1/models`, 31 models at 
 
 The likelihoods are **the model's own estimates, not calibrated probabilities**, and the UI says so next to them. Because the suggestion is copied from the server log, a client can't fake one.
 
+## Food listing assistant (implemented, Phase 5)
+
+`POST /api/v1/ai/food-listing` (food donors). The donor writes a free-text description, and the text model (`NVIDIA_MODEL`) returns a title, description, category, diet, quantity and unit. The server then:
+- keeps a quantity only if that exact number appears in the donor's text;
+- keeps "non-veg" or "vegan" only if the text contains supporting words, and drops "veg" if the text mentions meat or eggs;
+- never accepts preparation times, storage, expiry or safety claims, even when the model offers them. These always come back as `missing`, with questions for the donor;
+- falls back to a rule-based parser (regex for quantity and unit, keyword lists for category and diet) when AI is off or fails.
+
+The form fills **only empty fields** and never overwrites what the donor typed.
+
+## EcoLoop assistant (implemented, Phase 5)
+
+`POST /api/v1/ai/assistant` (signed-in users, 30 per hour). The model receives a fixed set of platform facts, public aggregate figures and the user's last few messages, nothing else. It is told it has no access to accounts or records and must not give food-safety, medical, legal or hazardous-material verdicts. When AI is unavailable, keyword-matched FAQ answers are used.
+
+## E-waste preparation guide
+
+`GET /api/v1/ewaste/guide/{slug}` returns **curated, fixed text** (wipe data, remove SIM cards, tape battery terminals, keep screens intact…). It is deliberately not generated, so the guidance is consistent and reviewable.
+
+## Monitoring
+
+Every AI call (classification, listing assistant, assistant) writes a row to `ai_prediction_logs` with task, provider, model, status, latency and error code. Prompts and replies are **not** stored. `GET /api/v1/admin/ai/status` returns the configured models and 7-day counts and average latency per task and status.
+
 ## Safeguards (implemented with the AI features, Phase 5)
 
 - **Suggestions only.** The AI-predicted e-waste category and the user-confirmed category are stored separately. The user always confirms or corrects, and low-confidence or invalid answers require manual selection.
@@ -54,9 +76,9 @@ The likelihoods are **the model's own estimates, not calibrated probabilities**,
 - **No private data to the provider.** Only the text or photo the user is submitting is sent; never other users' records or secrets.
 - **No hazard decisions from photos.** Disposal safety is never inferred from an image.
 
-## Local classifier (planned)
+## Local classifier (pipeline ready, not trained)
 
-The brief also calls for a PyTorch MobileNetV3/ResNet18 classifier trained on a properly licensed e-waste dataset. It hasn't been built yet. Before it ships, this section will record the dataset and its license, the training method, and evaluation results measured on a held-out test set. Until then, classification relies on the hosted vision model above, or on manual selection when AI is off.
+The PyTorch pipeline (MobileNetV3-Small / ResNet18 transfer learning, held-out evaluation, ONNX export) is in [ml/](../ml/README.md). **No dataset has been downloaded and no model has been trained, so no accuracy figure exists.** The leading candidate, E-Tadweer ETID-v2, aggregates sources with individual licenses that must be checked first. Production uses the hosted vision model above, with manual selection as the fallback.
 
 ## Re-running the comparison
 

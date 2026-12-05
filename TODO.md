@@ -64,11 +64,15 @@
 - [x] Tests: 120 backend, 18 frontend
 - [ ] Local MobileNetV3/ResNet18 classifier (Phase 5: dataset + license review, training, measured evaluation)
 
-## Phase 5 — AI
-- [ ] NVIDIA Build client (timeouts, validation, logging, health)
-- [ ] Food listing assistant (structured JSON), e-waste explainer, platform assistant
-- [ ] Classification: dataset and license review, offline training, serving decision, honest fallback
-- [ ] `docs/ai-models.md`
+## Phase 5 — AI ✅
+- [x] NVIDIA Build client: server-side key, timeouts, empty/unparseable reply detection, robust JSON extraction
+- [x] Food listing assistant: AI or rule-based; quantity/diet verified against the donor's own text; times/storage/safety never filled
+- [x] E-waste preparation guide per category (curated text, not generated)
+- [x] EcoLoop assistant: platform facts + public figures only, no personal data; FAQ fallback; rate-limited
+- [x] AI monitoring: every call logged (status, latency; no content); `GET /admin/ai/status`
+- [x] Local classifier groundwork in `ml/`: dataset/license review, training, held-out evaluation report, ONNX export
+- [ ] Train and evaluate a local model (needs a license-checked dataset; no accuracy claimed until `evaluation.json` exists)
+- [ ] Admin analytics summary (Phase 7, with the admin dashboard)
 
 ## Phase 6 — Maps & notifications
 - [ ] Leaflet maps, Nominatim lookups (cached, rate-limited), optional OSRM

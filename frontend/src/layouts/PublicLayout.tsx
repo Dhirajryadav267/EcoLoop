@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/Logo";
+import { AssistantWidget } from "@/features/assistant/AssistantWidget";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { cn } from "@/utils/cn";
@@ -157,6 +158,7 @@ export function PublicLayout() {
           Map data © OpenStreetMap contributors
         </p>
       </footer>
+      <AssistantWidget />
     </div>
   );
 }

@@ -109,6 +109,15 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | POST | `/ewaste/requests/{id}/picked-up` · `/received` · `/processing` · `/recycled` · `/complete` | recycler | `received` takes `{received_weight_kg}` |
 | GET | `/analytics/ewaste/summary` · `/ewaste/impact/mine` | — / signed in | Figures from impact records |
 
+### AI (Phase 5)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/ai/food-listing` | food donor | `{text}` → suggested title/description/category/diet/quantity + missing fields and questions |
+| POST | `/ai/assistant` | signed in | `{messages: [{role, content}]}` (last is the user's) → `{answer, source: ai or faq}` |
+| GET | `/ewaste/guide/{slug}` | — | Curated preparation guidance |
+| GET | `/admin/ai/status` | admin | Models, threshold, 7-day call stats |
+
 ## Planned endpoint groups
 
-`/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).
+`/notifications` (6), `/analytics` (7), `/admin` (7).

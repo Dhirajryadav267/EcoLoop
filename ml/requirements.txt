@@ -1,0 +1,7 @@
+# Offline training only (not installed on Vercel).
+torch>=2.4
+torchvision>=0.19
+numpy>=1.26
+scikit-learn>=1.5
+pillow>=11
+onnx>=1.16

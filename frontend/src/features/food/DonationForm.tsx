@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useCategories } from "@/features/food/api";
 import { DIETS, STORAGE, UNITS } from "@/features/food/labels";
+import { ListingAssistant } from "@/features/food/ListingAssistant";
 import { PhotoUpload } from "@/features/food/PhotoUpload";
 import type { Donation } from "@/features/food/types";
 import { EMPTY_LOCATION, LocationPicker, toLocation, validateLocation, type LocationDraft, type LocationErrors } from "@/features/onboarding/LocationPicker";
@@ -174,6 +175,26 @@ export function DonationForm({
 
       <section className="space-y-4">
         <h2 className="font-semibold">What are you donating?</h2>
+        {!existing && (
+          <ListingAssistant
+            onApply={(sug) => {
+              // Only fill fields that are still empty; never overwrite what the donor typed.
+              const filled: string[] = [];
+              const next = { ...d };
+              if (sug.title && !d.title.trim()) { next.title = sug.title; filled.push("title"); }
+              if (sug.description && !d.description.trim()) { next.description = sug.description; filled.push("description"); }
+              if (sug.category && !d.category) { next.category = sug.category; filled.push("category"); }
+              if (sug.diet && !d.diet) { next.diet = sug.diet; filled.push("diet"); }
+              if (sug.quantity && !d.quantity) {
+                next.quantity = String(sug.quantity);
+                if (sug.quantity_unit) next.quantity_unit = sug.quantity_unit;
+                filled.push("quantity");
+              }
+              setD(next);
+              return filled;
+            }}
+          />
+        )}
         <TextInput id="don-title" label="Title" placeholder="e.g. Veg biryani from lunch buffet" value={d.title} onChange={(v) => set("title", v)} error={errors.title} maxLength={120} />
         <Field id="don-desc" label="Description (optional)">
           <textarea id="don-desc" rows={3} maxLength={2000} value={d.description} onChange={(e) => set("description", e.target.value)}
