@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { SwitchAccountNote } from "@/features/auth/SwitchAccount";
 import {
   EMPTY_LOCATION,
   LocationPicker,
@@ -169,6 +170,7 @@ export function OnboardingPage() {
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <p className="text-sm font-medium text-forest-700">Set up your account</p>
       <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-forest-950">{STEP_TITLES[step]}</h1>
+      <SwitchAccountNote className="mt-2" />
 
       <ol className="mt-5 flex gap-1.5" aria-label="Progress">
         {steps.map((s, i) => (

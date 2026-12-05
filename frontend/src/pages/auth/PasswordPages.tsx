@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { SwitchAccountNote } from "@/features/auth/SwitchAccount";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -168,6 +169,7 @@ export function SetPasswordPage() {
     <AuthCard
       title="Set your own password"
       subtitle="Your account was created with a temporary password. Choose a new one to continue."
+      footer={<SwitchAccountNote className="justify-center" />}
     >
       <ChangePasswordForm
         user={user}

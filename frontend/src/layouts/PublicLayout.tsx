@@ -1,4 +1,4 @@
-import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
+import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { AssistantWidget } from "@/features/assistant/AssistantWidget";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useSwitchAccount } from "@/features/auth/SwitchAccount";
 import { Footer } from "@/layouts/Footer";
 import { cn } from "@/utils/cn";
 
@@ -20,6 +21,7 @@ const NAV = [
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { user, status } = useAuth();
+  const signOut = useSwitchAccount();
   const close = () => setOpen(false);
 
   return (
@@ -41,9 +43,14 @@ export function PublicLayout() {
           </nav>
           <div className="hidden items-center gap-2 md:flex">
             {status === "loading" ? null : user ? (
-              <Button asChild size="sm" className="rounded-full px-4">
-                <Link to="/dashboard"><LayoutDashboard aria-hidden="true" /> Open EcoLoop</Link>
-              </Button>
+              <>
+                <Button size="sm" variant="ghost" className="rounded-full" onClick={signOut.run} disabled={signOut.busy}>
+                  <LogOut aria-hidden="true" /> Sign out
+                </Button>
+                <Button asChild size="sm" className="rounded-full px-4">
+                  <Link to="/dashboard"><LayoutDashboard aria-hidden="true" /> Open EcoLoop</Link>
+                </Button>
+              </>
             ) : (
               <>
                 <Button asChild variant="ghost" size="sm" className="rounded-full"><Link to="/login">Sign in</Link></Button>
@@ -63,7 +70,10 @@ export function PublicLayout() {
             ))}
             <div className="mt-3 grid gap-2 border-t pt-4">
               {user ? (
-                <Button asChild onClick={close}><Link to="/dashboard">Open EcoLoop</Link></Button>
+                <>
+                  <Button asChild onClick={close}><Link to="/dashboard">Open EcoLoop</Link></Button>
+                  <Button variant="outline" disabled={signOut.busy} onClick={() => { close(); void signOut.run(); }}>Sign out</Button>
+                </>
               ) : (
                 <>
                   <Button asChild onClick={close}><Link to="/register">Get started</Link></Button>

@@ -1,8 +1,9 @@
 import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
-import { useAuth } from "@/features/auth/AuthProvider";
+import { homeFor, useAuth } from "@/features/auth/AuthProvider";
+import { PendingSessionCard } from "@/features/auth/SwitchAccount";
 import type { Role } from "@/types/auth";
 
 interface Props {
@@ -50,7 +51,14 @@ export function RequireAuth({ children, allowPending, role }: Props) {
 /** For login/register pages: signed-in users go straight to the app. */
 export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
+  const navigate = useNavigate();
   if (status === "loading") return <FullPageSpinner />;
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) {
+    // An unfinished account must not trap the browser: offer to sign out instead.
+    if (user.must_change_password || !user.onboarding_completed) {
+      return <PendingSessionCard onContinue={() => navigate(homeFor(user), { replace: true })} />;
+    }
+    return <Navigate to="/dashboard" replace />;
+  }
   return <>{children}</>;
 }
