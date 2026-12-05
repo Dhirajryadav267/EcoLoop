@@ -1,3 +1,4 @@
+import type { RatingBrief } from "@/features/reviews/Reviews";
 import type { LocationValue } from "@/types/auth";
 
 export type DonationStatus =
@@ -35,6 +36,7 @@ export interface FoodRequest {
   ngo_city: string;
   ngo_distance_km: number | null;
   ngo_contact: Party | null;
+  ngo_rating?: RatingBrief | null;
 }
 
 export interface Pickup {
@@ -68,6 +70,8 @@ export interface Donation {
   photo_file_id: string | null;
   donor_name: string;
   donor_organization: string | null;
+  donor_id?: string | null;
+  donor_rating?: RatingBrief | null;
   location: LocationValue | null;
   approx_latitude: number;
   approx_longitude: number;

@@ -38,6 +38,7 @@
 | GET | `/auth/providers` | — | Which sign-in methods are available |
 | POST | `/auth/register` | — | Create account → session |
 | POST | `/auth/login` | — | Email + password → session |
+| POST | `/auth/token` | — | Form fields `username` (email) + `password` → access token only, no cookie or session. For API clients and the docs' **Authorize** button |
 | POST | `/auth/refresh` | cookie | Rotate refresh cookie → new access token |
 | POST | `/auth/logout` | cookie | Revoke this session |
 | POST | `/auth/logout-all` | bearer | Revoke all sessions |
@@ -147,6 +148,28 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | GET/POST | `/admin/categories/{food or ewaste}` | List / add categories |
 | PATCH | `/admin/categories/{module}/{slug}` | Rename, reorder, (de)activate |
 | GET | `/admin/settings` · PUT `/admin/settings/{key}` | Matching weights (`food_matching_weights`, `ewaste_matching_weights`) |
+
+### Community feed and reviews
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/feed/nearby?kinds=&radius_km=&everywhere=` | signed in | Open food and e-waste posts plus verified partners, with photos and ratings. Non-participants get an approximate area and the poster's first name only |
+| GET | `/food/donations/{id}/reviews` | participants | Reviews on a donation, whether you can review, and why not |
+| POST | `/food/donations/{id}/reviews` | donor or accepted NGO | `{rating: 1-5, comment?}` once per side, only after completion and within 60 days |
+| GET | `/reviews/users/{id}` · `/reviews/organizations/{id}` | signed in | Average, star breakdown and recent visible reviews of a donor or an NGO |
+| GET | `/admin/reviews?hidden=&max_rating=` | admin | All reviews for moderation |
+| POST | `/admin/reviews/{id}/visibility` | admin | `{hidden, reason}`; hidden reviews stop counting towards averages |
+
+### Getting a bearer token
+
+1. In the interactive docs at `/api/docs`, click **Authorize** and sign in with your email (as *username*) and password, or paste a token.
+2. Or send a form request:
+   ```bash
+   curl -X POST https://<your-site>/api/v1/auth/token -d "username=you@example.org" --data-urlencode "password=YOUR_PASSWORD"
+   ```
+   Then send `Authorization: Bearer <access_token>` with every request. Tokens are short-lived; request a new one after a `401`.
+
+Admins can do both from **Administration → API documentation** inside the app.
 
 ## Planned endpoint groups
 

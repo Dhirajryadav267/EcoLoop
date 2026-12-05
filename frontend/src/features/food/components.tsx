@@ -1,4 +1,5 @@
 import { Clock, MapPin, UtensilsCrossed } from "lucide-react";
+import { RatingBadge } from "@/features/reviews/Reviews";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,11 @@ export function DonationCard({ d, extra }: { d: Donation; extra?: React.ReactNod
         <p className="mt-0.5 text-sm text-muted-foreground">
           {formatQuantity(d.quantity, d.quantity_unit)} · {d.category_label} · {labelOf(DIETS, d.diet)}
         </p>
+        {d.viewer_role !== "donor" && d.donor_rating !== undefined && (
+          <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+            {d.donor_organization ?? d.donor_name} <RatingBadge rating={d.donor_rating} />
+          </p>
+        )}
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <MapPin className="size-3.5" aria-hidden="true" />

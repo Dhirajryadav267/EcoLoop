@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { EwasteNextStep } from "@/components/NextStep";
 import { Check, Cpu, Loader2, MapPin, Plus, Recycle, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -331,9 +332,10 @@ export function EwasteRequestDetailPage() {
           <Card>
             <CardHeader><CardTitle className="text-base">Actions</CardTitle></CardHeader>
             <CardContent className="space-y-3">
+              <EwasteNextStep status={r.status} viewer={r.viewer_role} />
               {r.viewer_role === "recycler" && <RecyclerActions r={r} />}
               {r.viewer_role === "citizen" && <CitizenCancel r={r} />}
-              {r.viewer_role === "citizen" && r.status === "matched" && <p className="text-sm text-muted-foreground">Waiting for the recycler to accept.</p>}
+              {r.viewer_role === "admin" && <p className="text-xs text-muted-foreground">You're viewing as an administrator. Only the requester and the recycler can change this request.</p>}
             </CardContent>
           </Card>
           {(r.recycler || r.citizen) && (

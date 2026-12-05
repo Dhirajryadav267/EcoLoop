@@ -1,0 +1,158 @@
+"""Ratings and reviews between food donors and NGOs (see services/reviews.py)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_client, get_onboarded_user, require_roles
+from app.core.errors import AppError
+from app.db.session import get_db
+from app.models.enums import Role
+from app.models.food import FoodDonation
+from app.models.identity import User
+from app.models.organization import Organization
+from app.models.review import Review
+from app.schemas.food import RatingBrief
+from app.services import food as food_service
+from app.services import reviews as svc
+from app.services.auth import Client
+
+router = APIRouter(tags=["reviews"])
+Admin = Depends(require_roles(Role.ADMIN))
+
+
+class ReviewOut(BaseModel):
+    id: uuid.UUID
+    rating: int
+    comment: str | None
+    reviewer_role: Literal["donor", "ngo"]
+    reviewer_name: str
+    donation_title: str | None = None
+    created_at: datetime
+    mine: bool = False
+
+
+class DonationReviews(BaseModel):
+    your_role: Literal["donor", "ngo"] | None
+    can_review: bool
+    reason: str | None = Field(description="Why you can't review (yet), if you can't")
+    closes_at: datetime | None
+    subject_name: str | None = Field(description="Who you would be reviewing")
+    reviews: list[ReviewOut]
+
+
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=svc.MAX_COMMENT)
+
+
+class RatingSummary(BaseModel):
+    subject: Literal["user", "organization"]
+    name: str
+    rating: RatingBrief
+    distribution: dict[int, int] = Field(description="Number of visible reviews per star (1-5)")
+    reviews: list[ReviewOut]
+
+
+def _out(db: Session, r: Review, user: User | None = None, d: FoodDonation | None = None, title: bool = False) -> ReviewOut:
+    d = d or (db.get(FoodDonation, r.donation_id) if title else None)
+    return ReviewOut(id=r.id, rating=r.rating, comment=r.comment, reviewer_role=r.reviewer_role,  # type: ignore[arg-type]
+                     reviewer_name=svc.reviewer_name(db, r, d), donation_title=d.title if (title and d) else None,
+                     created_at=r.created_at, mine=user is not None and r.reviewer_user_id == user.id)
+
+
+@router.get("/food/donations/{donation_id}/reviews", response_model=DonationReviews,
+            summary="Reviews on a donation, and whether you can leave one")
+def donation_reviews(donation_id: uuid.UUID, user: User = Depends(get_onboarded_user), db: Session = Depends(get_db)) -> DonationReviews:
+    d, v = food_service.get_visible(db, user, donation_id)
+    e = svc.eligibility(db, user, d)
+    participant = e.role is not None or v.role == "admin"
+    rows = svc.for_donation(db, d) if participant else []
+    mine = next((r for r in rows if e.role and r.reviewer_role == e.role), None)
+    subject = e.subject_org.name if e.subject_org else (svc._first_name(db, e.subject_user_id) if e.subject_user_id else None)  # noqa: SLF001
+    reason = e.reason or ("You've already reviewed this donation." if mine else None)
+    return DonationReviews(
+        your_role=e.role, can_review=e.role is not None and reason is None, reason=reason if e.role else None,
+        closes_at=e.closes_at, subject_name=subject,  # type: ignore[arg-type]
+        reviews=[_out(db, r, user, d) for r in rows if r.hidden_at is None or v.role == "admin"],
+    )
+
+
+@router.post("/food/donations/{donation_id}/reviews", response_model=ReviewOut, status_code=status.HTTP_201_CREATED,
+             summary="Rate the other side of a completed donation (once)")
+def create_review(donation_id: uuid.UUID, body: ReviewIn, user: User = Depends(get_onboarded_user),
+                  db: Session = Depends(get_db), client: Client = Depends(get_client)) -> ReviewOut:
+    r = svc.create(db, user, donation_id, body.rating, body.comment, client.ip)
+    return _out(db, r, user)
+
+
+@router.get("/reviews/users/{user_id}", response_model=RatingSummary, summary="A donor's rating and recent reviews")
+def user_reviews(user_id: uuid.UUID, _: User = Depends(get_onboarded_user), db: Session = Depends(get_db)) -> RatingSummary:
+    if db.get(User, user_id) is None:
+        raise AppError(404, "not_found", "Not found.")
+    brief, dist, rows = svc.summary(db, user_id=user_id)
+    return RatingSummary(subject="user", name=svc._first_name(db, user_id), rating=RatingBrief(**brief.__dict__),  # noqa: SLF001
+                         distribution=dist, reviews=[_out(db, r, title=True) for r in rows])
+
+
+@router.get("/reviews/organizations/{org_id}", response_model=RatingSummary, summary="An NGO's rating and recent reviews")
+def org_reviews(org_id: uuid.UUID, _: User = Depends(get_onboarded_user), db: Session = Depends(get_db)) -> RatingSummary:
+    org = db.get(Organization, org_id)
+    if org is None:
+        raise AppError(404, "not_found", "Not found.")
+    brief, dist, rows = svc.summary(db, org_id=org_id)
+    return RatingSummary(subject="organization", name=org.name, rating=RatingBrief(**brief.__dict__),
+                         distribution=dist, reviews=[_out(db, r, title=True) for r in rows])
+
+
+# --- Admin moderation ---------------------------------------------------------------------------
+class AdminReview(ReviewOut):
+    subject_name: str
+    hidden_at: datetime | None
+    hidden_reason: str | None
+    donation_id: uuid.UUID
+
+
+class AdminReviewList(BaseModel):
+    items: list[AdminReview]
+
+
+class HideIn(BaseModel):
+    hidden: bool
+    reason: str | None = Field(default=None, max_length=300)
+
+
+def _admin_out(db: Session, r: Review) -> AdminReview:
+    base = _out(db, r, title=True)
+    if r.subject_organization_id:
+        org = db.get(Organization, r.subject_organization_id)
+        subject = org.name if org else "NGO"
+    else:
+        subject = svc._first_name(db, r.subject_user_id)  # noqa: SLF001
+    return AdminReview(**base.model_dump(), subject_name=subject, hidden_at=r.hidden_at, hidden_reason=r.hidden_reason,
+                       donation_id=r.donation_id)
+
+
+@router.get("/admin/reviews", response_model=AdminReviewList, summary="All reviews, newest first (admin)")
+def admin_reviews(hidden: bool | None = None, max_rating: int | None = Query(default=None, ge=1, le=5),
+                  limit: int = Query(default=100, ge=1, le=200), _: User = Admin, db: Session = Depends(get_db)) -> AdminReviewList:
+    stmt = select(Review)
+    if hidden is not None:
+        stmt = stmt.where(Review.hidden_at.is_not(None) if hidden else Review.hidden_at.is_(None))
+    if max_rating is not None:
+        stmt = stmt.where(Review.rating <= max_rating)
+    rows = db.scalars(stmt.order_by(Review.created_at.desc()).limit(limit)).all()
+    return AdminReviewList(items=[_admin_out(db, r) for r in rows])
+
+
+@router.post("/admin/reviews/{review_id}/visibility", response_model=AdminReview, summary="Hide or show a review (admin)")
+def admin_hide(review_id: uuid.UUID, body: HideIn, admin: User = Admin, db: Session = Depends(get_db),
+               client: Client = Depends(get_client)) -> AdminReview:
+    return _admin_out(db, svc.set_hidden(db, admin, review_id, body.hidden, body.reason, client.ip))

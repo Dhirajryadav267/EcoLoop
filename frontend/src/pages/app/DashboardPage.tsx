@@ -28,6 +28,7 @@ import { useEwasteSummary } from "@/features/ewaste/types";
 import { useFoodSummary } from "@/features/food/api";
 import { relative } from "@/features/food/labels";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
+import { RatingBadge } from "@/features/reviews/Reviews";
 import { ConfirmEmailBanner } from "@/pages/auth/VerifyEmailPage";
 import { api, errorCode, errorMessage } from "@/services/api";
 import type { Me } from "@/types/auth";
@@ -51,6 +52,8 @@ interface FeedItem {
   created_at: string | null;
   deadline: string | null;
   author?: string | null;
+  rating?: number | null;
+  rating_count?: number;
 }
 
 type Filter = "both" | "food" | "ewaste";
@@ -206,7 +209,8 @@ function LiveNearYou() {
   }), [data, filter, showPartners]);
   const listed = items.filter((i) => i.kind === "food" || i.kind === "ewaste");
   const points: MapPoint[] = items.map((i) => ({
-    id: `${i.kind}-${i.id}`, lat: i.latitude, lng: i.longitude, label: i.title, subtitle: i.subtitle, imageUrl: i.image_url,
+    id: `${i.kind}-${i.id}`, lat: i.latitude, lng: i.longitude, label: i.title,
+    subtitle: i.rating_count ? `★ ${i.rating?.toFixed(1)} (${i.rating_count}) · ${i.subtitle}` : i.subtitle, imageUrl: i.image_url,
     approximate: i.approximate, tone: KIND_META[i.kind].tone, href: i.link,
   }));
 
@@ -293,6 +297,9 @@ function LiveNearYou() {
                           {i.author && i.created_at && " · "}
                           {i.created_at && relative(i.created_at)}
                         </p>
+                      )}
+                      {i.kind === "food" && (
+                        <RatingBadge className="mt-1" rating={{ average: i.rating ?? null, count: i.rating_count ?? 0 }} />
                       )}
                       <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                         {i.distance_km != null && <span className="inline-flex items-center gap-1"><MapPin className="size-3" aria-hidden="true" />{i.distance_km} km</span>}

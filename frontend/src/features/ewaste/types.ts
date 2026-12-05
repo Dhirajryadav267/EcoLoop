@@ -160,6 +160,7 @@ export function useEwasteRequest(id: string) {
     queryKey: ewasteKey(id),
     queryFn: async () => (await api.get<EwasteRequest>(`/ewaste/requests/${id}`)).data,
     enabled: Boolean(id),
+    refetchInterval: 15_000, // the other side's actions show up without a reload
   });
 }
 
@@ -170,6 +171,7 @@ export function useEwasteAction(id: string) {
     onSuccess: (data) => {
       qc.setQueryData(ewasteKey(id), data);
       void qc.invalidateQueries({ queryKey: ["ewaste"], predicate: (q) => q.queryKey[1] !== "request" });
+      void qc.invalidateQueries({ queryKey: ["feed"] });
     },
   });
 }

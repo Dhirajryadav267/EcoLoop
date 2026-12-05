@@ -21,6 +21,7 @@ export function useDonation(id: string) {
     queryKey: foodKeys.donation(id),
     queryFn: async () => (await api.get<Donation>(`/food/donations/${id}`)).data,
     enabled: Boolean(id),
+    refetchInterval: 15_000, // the other side's actions show up without a reload
   });
 }
 
@@ -63,6 +64,7 @@ export function useDonationAction(donationId: string) {
     onSuccess: (data) => {
       qc.setQueryData(foodKeys.donation(donationId), data);
       void qc.invalidateQueries({ queryKey: foodKeys.all, predicate: (q) => q.queryKey[1] !== "donation" });
+      void qc.invalidateQueries({ queryKey: ["feed"] });
     },
   });
 }

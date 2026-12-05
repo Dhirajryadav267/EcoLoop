@@ -121,6 +121,11 @@ class Party(BaseModel):
     email: str | None = None
 
 
+class RatingBrief(BaseModel):
+    average: float | None = Field(default=None, description="Average of visible reviews, 1 decimal; null if none")
+    count: int = 0
+
+
 class RequestOut(BaseModel):
     id: uuid.UUID
     donation_id: uuid.UUID
@@ -134,6 +139,7 @@ class RequestOut(BaseModel):
     ngo_city: str
     ngo_distance_km: float | None = None
     ngo_contact: Party | None = None  # visible to the donor once accepted
+    ngo_rating: RatingBrief | None = None
 
 
 class PickupOut(BaseModel):
@@ -173,6 +179,8 @@ class DonationOut(BaseModel):
     photo_file_id: uuid.UUID | None
     donor_name: str
     donor_organization: str | None
+    donor_id: uuid.UUID | None = None
+    donor_rating: RatingBrief | None = None
     # Exact address & coordinates only for the donor, the accepted NGO and the
     # assigned collector; others see the city and a ~1 km approximate point.
     location: LocationOut | None

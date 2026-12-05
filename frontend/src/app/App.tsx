@@ -78,7 +78,8 @@ export function App() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } },
+        // Data re-checks when the tab regains focus or reconnects; live screens also poll.
+        defaultOptions: { queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true, refetchOnReconnect: true } },
       }),
   );
 

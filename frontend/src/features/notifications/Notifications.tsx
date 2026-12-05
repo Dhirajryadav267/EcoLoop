@@ -28,7 +28,7 @@ function useNotifications(enabled: boolean, limit = 30) {
     queryKey: [...KEY, limit],
     queryFn: async () => (await api.get<NotificationList>("/notifications", { params: { limit } })).data,
     enabled,
-    refetchInterval: 45_000,
+    refetchInterval: 15_000,
     refetchIntervalInBackground: false,
   });
 }
@@ -104,6 +104,19 @@ export function NotificationBell() {
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
+
+  // Live sync: every action on EcoLoop notifies the other side, so a new
+  // notification means something changed; refresh what's on screen.
+  const qc = useQueryClient();
+  const newest = data?.items[0]?.id;
+  const seen = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (newest === undefined) return;
+    if (seen.current !== undefined && seen.current !== newest) {
+      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "notifications" });
+    }
+    seen.current = newest;
+  }, [newest, qc]);
 
   if (!enabled) return null;
   const unread = data?.unread ?? 0;

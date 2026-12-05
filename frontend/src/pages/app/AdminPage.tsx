@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AdminReviewsTab } from "@/features/reviews/AdminReviews";
 import { Loader2, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -21,11 +22,12 @@ import { cn } from "@/utils/cn";
 // Validated with the dataviz palette checker (light surface): brand green + reference orange.
 const SERIES = { food: "#1f6b3a", ewaste: "#f47230", users: "#1f6b3a" };
 
-type Tab = "overview" | "users" | "activity" | "audit" | "categories" | "settings";
+type Tab = "overview" | "users" | "activity" | "audit" | "categories" | "settings" | "reviews";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "users", label: "Users" },
   { key: "activity", label: "Activity" },
+  { key: "reviews", label: "Reviews" },
   { key: "audit", label: "Audit log" },
   { key: "categories", label: "Categories" },
   { key: "settings", label: "Settings" },
@@ -531,6 +533,7 @@ export function AdminPage() {
       {tab === "overview" && <OverviewTab />}
       {tab === "users" && <UsersTab />}
       {tab === "activity" && <ActivityTab />}
+      {tab === "reviews" && <AdminReviewsTab />}
       {tab === "audit" && <AuditTab />}
       {tab === "categories" && <div className="grid gap-6 lg:grid-cols-2"><CategoryList module="food" /><CategoryList module="ewaste" /></div>}
       {tab === "settings" && <SettingsTab />}

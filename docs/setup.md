@@ -43,8 +43,9 @@ On every push to `main`, the workflow in [.github/workflows/ci.yml](../.github/w
    - build: `npm run build --prefix frontend` → `frontend/dist`
    - `api/index.py` becomes a Python serverless function, and `/api/*` is routed to it.
    - All other paths serve the React app.
-3. Under **Environment Variables**, add the variables below for **Production** (and **Preview** if you use preview deployments).
-4. Click **Deploy**. Each later push to `main` redeploys automatically.
+3. **Region (important for speed).** The API function must run next to your database. [vercel.json](../vercel.json) sets `"regions": ["sin1"]` (Singapore) because the Supabase project is in `ap-southeast-1`. If your Supabase project is elsewhere, change it to the matching Vercel region (e.g. `bom1` Mumbai, `fra1` Frankfurt, `iad1` Washington). The region is shown in Supabase's connection string (`aws-0-<region>.pooler.supabase.com`). A mismatch makes every page several seconds slower.
+4. Under **Environment Variables**, add the variables below for **Production** (and **Preview** if you use preview deployments).
+5. Click **Deploy**. Each later push to `main` redeploys automatically.
 
 ### Environment variables
 
@@ -134,4 +135,5 @@ Review the generated file in `alembic/versions/`, then commit it. CI applies it 
 | `/status` → Email *not configured* | `SMTP_HOST` and `SMTP_FROM` must both be set for **Production**, then redeploy the latest deployment. |
 | Reset or confirmation emails don't arrive | Check spam first. Vercel → Logs → search `Email delivery failed`; usually the App password or `SMTP_USERNAME`. |
 | Photo suggestions always "not available" | `/admin` → AI services shows error codes (e.g. `http_429` rate-limited, `unparseable_response`). Users can still pick categories manually. |
+| Every page takes several seconds | The Vercel function region doesn't match the Supabase region; see step 3 of *Create the Vercel project*. |
 | Login works but pages show errors after a deploy | The CI migration job may not have finished. Wait for the green **Apply database migrations** job. |

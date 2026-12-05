@@ -113,11 +113,16 @@ erDiagram
   food_donations ||--o| impact_records : "on completion"
   ewaste_requests ||--o| impact_records : "on completion"
   users ||--o{ audit_logs : actor
+  food_donations ||--o{ reviews : "rated after completion"
+  users ||--o{ reviews : "donor rated"
+  organizations ||--o{ reviews : "NGO rated"
 ```
 
 Supporting tables without relationships shown: `system_settings` (matching weights), `rate_limits`, `geocode_cache`.
 
-**Not built (backlog):** `organization_documents` (verification uploads) and `reviews`. Recycler details live in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
+**Reviews** (`reviews`, migration 0009): one row per side per completed donation (`reviewer_role` donor or ngo, unique per donation). The subject is either the donor (`subject_user_id`) or the NGO (`subject_organization_id`), enforced by a check constraint. `hidden_at` marks reviews an admin hid; hidden reviews don't count towards averages.
+
+**Not built (backlog):** `organization_documents` (verification uploads). Recycler details live in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
 
 ## Workflow states
 

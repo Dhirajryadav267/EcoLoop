@@ -39,6 +39,7 @@ import {
   type RecyclerDraft,
   type VolunteerDraft,
 } from "@/features/onboarding/RoleFields";
+import { ReputationCard } from "@/features/reviews/Reviews";
 import { ChangePasswordForm } from "@/pages/auth/PasswordPages";
 import { api, errorMessage } from "@/services/api";
 import type { Me, Organization } from "@/types/auth";
@@ -288,6 +289,8 @@ export function AccountPage() {
         <OrganizationCard key={org.id} org={org} onSaved={reload} />
       ))}
       {user.roles.includes("volunteer") && <VolunteerCard user={user} onSaved={setUser} />}
+      <ReputationCard userId={user.id} isDonor={user.roles.includes("food_donor")}
+        ngos={user.organizations.filter((o) => o.kind === "ngo").map((o) => ({ id: o.id, name: o.name }))} />
       <AddRolesCard user={user} onSaved={setUser} />
 
       <Card>

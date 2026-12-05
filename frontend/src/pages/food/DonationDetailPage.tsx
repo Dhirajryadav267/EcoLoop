@@ -1,4 +1,6 @@
 import { Check, Loader2, MapPin, Phone, Sparkles, Truck, UserRound, UtensilsCrossed } from "lucide-react";
+import { FoodNextStep } from "@/components/NextStep";
+import { DonationReviews, RatingBadge } from "@/features/reviews/Reviews";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -110,7 +112,7 @@ function DonorPanel({ d }: { d: Donation }) {
             {pending.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
                 <div>
-                  <p className="font-medium">{r.ngo_name}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 font-medium">{r.ngo_name} <RatingBadge rating={r.ngo_rating} subject={{ kind: "organization", id: r.ngo_id }} /></p>
                   <p className="text-sm text-muted-foreground">{r.ngo_city}{r.ngo_distance_km != null && ` · ${r.ngo_distance_km} km away`} · requested {relative(r.created_at)}</p>
                   {r.message && <p className="mt-1 text-sm">“{r.message}”</p>}
                 </div>
@@ -272,6 +274,9 @@ export function DonationDetailPage() {
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-forest-950">{d.title}</h1>
           <p className="mt-1 text-muted-foreground">{d.donor_organization ?? d.donor_name} · {d.city}{d.distance_km != null && ` · ${d.distance_km} km away (straight line)`}</p>
+          {d.viewer_role !== "donor" && d.donor_id && (
+            <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">Donor rating <RatingBadge rating={d.donor_rating} subject={{ kind: "user", id: d.donor_id }} /></p>
+          )}
         </div>
         <DonationStatusBadge status={d.status} />
       </div>
@@ -326,6 +331,9 @@ export function DonationDetailPage() {
           <Card>
             <CardHeader><CardTitle className="text-base">Actions</CardTitle></CardHeader>
             <CardContent className="space-y-4">
+              <FoodNextStep status={d.status} viewer={d.viewer_role === "admin" ? "admin"
+                : isNgoViewer && d.viewer_role !== "collector" && (d.accepted_ngo || d.status === "available") ? "ngo"
+                : isNgoViewer ? "other_ngo" : d.viewer_role} />
               {d.viewer_role === "donor" && <DonorPanel d={d} />}
               {d.viewer_role === "collector" && <CollectorPanel d={d} />}
               {isNgoViewer && d.viewer_role !== "collector" && <NgoPanel d={d} />}
@@ -347,6 +355,8 @@ export function DonationDetailPage() {
               </CardContent>
             </Card>
           )}
+
+          {d.status === "completed" && <DonationReviews donationId={d.id} />}
 
           {d.timeline && d.timeline.length > 0 && (
             <Card>

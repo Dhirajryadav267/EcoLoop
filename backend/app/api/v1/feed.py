@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -34,6 +34,7 @@ from app.models.food import OPEN_STATUSES, FoodCategoryRow, FoodDonation
 from app.models.identity import Profile, Role, User
 from app.models.organization import Organization
 from app.services import food as food_service
+from app.services import reviews as review_service
 from app.services import uploads
 from app.services.geo import approximate, bounding_box, haversine_km
 
@@ -59,6 +60,8 @@ class FeedItem(BaseModel):
     created_at: datetime | None
     deadline: datetime | None = None
     author: str | None = None
+    rating: float | None = Field(default=None, description="Average review rating of the donor (food) or the NGO")
+    rating_count: int = 0
 
 
 class Feed(BaseModel):
@@ -202,6 +205,22 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
     for it in items:
         if it.author is not None:
             it.author = "You" if it.mine else names.get(uuid.UUID(it.author), "A member")
+
+    # Ratings: donors (on food posts) and NGOs, in two grouped queries.
+    donor_of: dict[uuid.UUID, uuid.UUID] = {}
+    ngo_ids: list[uuid.UUID] = []
+    for it in items:
+        if it.kind == "ngo":
+            ngo_ids.append(it.id)
+    if "food" in kinds:
+        donor_of = {d_id: u_id for d_id, u_id in db.execute(select(FoodDonation.id, FoodDonation.donor_user_id).where(
+            FoodDonation.id.in_([it.id for it in items if it.kind == "food"])))}
+    rated = review_service.briefs(db, user_ids=list(set(donor_of.values())), org_ids=ngo_ids)
+    for it in items:
+        key = donor_of.get(it.id) if it.kind == "food" else it.id if it.kind == "ngo" else None
+        b = rated.get(key) if key else None
+        if b is not None:
+            it.rating, it.rating_count = b.average, b.count
 
     # One storage request signs every photo in the feed.
     signed = uploads.view_urls(list(photos.values()))

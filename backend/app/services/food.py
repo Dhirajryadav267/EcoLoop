@@ -61,6 +61,7 @@ from app.schemas.food import (
     MatchOut,
     Party,
     PickupOut,
+    RatingBrief,
     RequestOut,
     TimelineEvent,
     VolunteerCandidate,
@@ -613,7 +614,22 @@ def _request_out(db: Session, r: FoodRequest, d: FoodDonation, include_contact: 
         ngo_id=r.ngo_organization_id, ngo_name=org.name if org else "NGO", ngo_city=org.city if org else "",
         ngo_distance_km=round(haversine_km(d.latitude, d.longitude, org.latitude, org.longitude), 1) if org else None,
         ngo_contact=_org_party(org, db) if include_contact and r.status == RequestStatus.ACCEPTED.value else None,
+        ngo_rating=_rating_org(db, r.ngo_organization_id),
     )
+
+
+def _rating_org(db: Session, org_id: uuid.UUID) -> RatingBrief:
+    from app.services import reviews
+
+    b = reviews.brief_for_org(db, org_id)
+    return RatingBrief(average=b.average, count=b.count)
+
+
+def _rating_user(db: Session, user_id: uuid.UUID) -> RatingBrief:
+    from app.services import reviews
+
+    b = reviews.brief_for_user(db, user_id)
+    return RatingBrief(average=b.average, count=b.count)
 
 
 def _timeline(db: Session, d: FoodDonation) -> list[TimelineEvent]:
@@ -646,6 +662,7 @@ def to_out(db: Session, d: FoodDonation, v: Viewer, distance_from: tuple[float, 
         photo_url=uploads.view_url(photo), photo_file_id=d.photo_file_id if v.role == "donor" else None,
         donor_name=(donor.profile.full_name if donor and donor.profile else "Donor"),
         donor_organization=biz.name if biz else None,
+        donor_id=d.donor_user_id, donor_rating=_rating_user(db, d.donor_user_id),
         location=LocationOut(**{f: getattr(d, f) for f in LOCATION_FIELDS}) if full_access else None,
         approx_latitude=approximate(d.latitude), approx_longitude=approximate(d.longitude), city=d.city,
         distance_km=round(haversine_km(distance_from[0], distance_from[1], d.latitude, d.longitude), 1) if distance_from else None,
