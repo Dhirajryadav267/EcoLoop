@@ -32,7 +32,6 @@
 - [x] Account page: edit personal details, location, organizations, volunteer details
 - [x] Admin partner verification page (verify / reject with reason); renaming re-triggers verification
 - [x] Accounts from the old roles-only setup are re-onboarded once (migration 0004)
-- [ ] Let users add roles after onboarding
 
 ## Phase 3 — Food rescue ✅
 - [x] Uploads: signed direct-to-Supabase uploads, server-side verification (magic bytes, decode, size, dimensions), private bucket, signed view links
@@ -100,9 +99,13 @@
 - [x] Demonstration seed (25 accounts, 10 donations, 10 e-waste requests across all states) with reset; manual workflow
 - [x] Final docs: README, setup (workflows, troubleshooting), security, limitations, future work
 
+## Post-release updates ✅
+- [x] Add roles after onboarding (Account → Add a role)
+- [x] Google Sign-In for admins with Gmail addresses
+- [x] Account deletion: admin and self-service, 30-day restore, daily permanent purge
+
 ## Backlog
 - [ ] Partial claims (split a donation across NGOs)
 - [ ] Partner verification document uploads (`org_document` upload purpose exists)
 - [ ] Train and evaluate the local classifier (`ml/`)
 - [ ] Reviews and ratings; organization teams
-- [ ] Let users add roles after onboarding

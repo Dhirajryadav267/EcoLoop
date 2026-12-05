@@ -31,7 +31,7 @@ const OVERVIEW = {
   series: [{ date: today, food_completed: 1, ewaste_completed: 0, new_users: 2 }],
 };
 const USERS = { total: 1, items: [{ id: "u9", email: "qa@example.org", name: "QA", roles: ["citizen"], is_active: true, email_verified: false,
-  onboarding_completed: true, google_linked: false, created_at: today, last_login_at: null }] };
+  onboarding_completed: true, google_linked: false, created_at: today, last_login_at: null, deleted_at: null, deleted_by_self: false, purge_on: null }] };
 
 function mockGets() {
   vi.spyOn(api, "get").mockImplementation((async (url: string) => {
@@ -64,6 +64,29 @@ describe("admin page", () => {
     expect(post).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Disable account" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u9/status", { active: false }));
+  });
+
+  it("deletes after confirmation and offers restore for deleted accounts", async () => {
+    const deleted = { ...USERS.items[0], id: "u8", email: "gone@example.org", deleted_at: today, deleted_by_self: false, purge_on: today };
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      const routes: Record<string, unknown> = {
+        "/auth/me": ADMIN, "/admin/overview": OVERVIEW, "/notifications": { items: [], unread: 0 },
+        "/admin/ai/status": { text_model: null, vision_model: null, stats: [] },
+        "/admin/users": { total: 2, items: [USERS.items[0], deleted] },
+      };
+      if (url in routes) return { data: routes[url] };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    const post = vi.fn(async () => ({ data: {} }) as AxiosResponse);
+    renderRoute("/admin", { signedIn: true, post: post as never });
+    await userEvent.click(await screen.findByRole("tab", { name: "Users" }));
+    expect(await screen.findByText(/erased permanently on/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    expect(post).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Delete (30-day restore)" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u9/delete", {}));
+    await userEvent.click(screen.getByRole("button", { name: "Restore account" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u8/restore", {}));
   });
 
   it("is not available to non-admins", async () => {

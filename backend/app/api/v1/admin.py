@@ -24,7 +24,7 @@ from app.models.organization import Organization
 from app.models.system import AuditLog, SystemSetting
 from app.schemas.ewaste import EwasteRequestList
 from app.schemas.food import DonationList
-from app.services import ai_assist, audit, nvidia
+from app.services import accounts, ai_assist, audit, nvidia
 from app.services import ewaste as ewaste_service
 from app.services import food as food_service
 from app.services.auth import Client, load_user, revoke_all_sessions
@@ -138,6 +138,9 @@ class AdminUser(BaseModel):
     google_linked: bool
     created_at: datetime
     last_login_at: datetime | None
+    deleted_at: datetime | None = None
+    deleted_by_self: bool = False
+    purge_on: datetime | None = None
 
 
 class AdminUserList(BaseModel):
@@ -149,13 +152,16 @@ def _admin_user(u: User) -> AdminUser:
     return AdminUser(id=u.id, email=u.email, name=u.profile.full_name if u.profile else "", roles=sorted(u.role_set),
                      is_active=u.is_active, email_verified=u.email_verified, onboarding_completed=u.onboarding_completed,
                      google_linked=any(a.provider == "google" for a in u.oauth_accounts), created_at=u.created_at,
-                     last_login_at=u.last_login_at)
+                     last_login_at=u.last_login_at, deleted_at=u.deleted_at, deleted_by_self=u.deleted_by_self,
+                     purge_on=accounts.purge_date(u))
 
 
 @router.get("/users", response_model=AdminUserList)
 def list_users(q: str | None = Query(default=None, max_length=100), role: Role | None = None, active: bool | None = None,
+               deleted: bool | None = None,
                offset: int = Query(default=0, ge=0), limit: int = Query(default=50, ge=1, le=200),
                _admin: User = Admin, db: Session = Depends(get_db)) -> AdminUserList:
+    accounts.purge_due(db)
     stmt = select(User).outerjoin(Profile, Profile.user_id == User.id)
     if q:
         like = f"%{q.strip().lower()}%"
@@ -164,6 +170,8 @@ def list_users(q: str | None = Query(default=None, max_length=100), role: Role |
         stmt = stmt.where(User.id.in_(select(UserRole.user_id).where(UserRole.role == role.value)))
     if active is not None:
         stmt = stmt.where(User.is_active.is_(active))
+    if deleted is not None:
+        stmt = stmt.where(User.deleted_at.is_not(None) if deleted else User.deleted_at.is_(None))
     total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     rows = db.scalars(stmt.options(selectinload(User.roles), selectinload(User.profile), selectinload(User.oauth_accounts))
                       .order_by(User.created_at.desc()).offset(offset).limit(limit)).all()
@@ -188,6 +196,35 @@ def set_status(user_id: uuid.UUID, body: StatusChange, admin: User = Admin, db: 
         revoke_all_sessions(db, u.id)
     audit.record(db, "admin.user_enabled" if body.active else "admin.user_disabled", actor_id=admin.id, entity_type="user",
                  entity_id=u.id, details={"reason": body.reason}, ip=client.ip)
+    db.commit()
+    return _admin_user(load_user(db, user_id))  # type: ignore[arg-type]
+
+
+class DeleteRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/users/{user_id}/delete", response_model=AdminUser, summary="Delete an account (restorable for 30 days)")
+def delete_user(user_id: uuid.UUID, body: DeleteRequest, admin: User = Admin, db: Session = Depends(get_db),
+                client: Client = Depends(get_client)) -> AdminUser:
+    if user_id == admin.id:
+        raise AppError(422, "cannot_change_self", "You can't delete your own account.")
+    u = load_user(db, user_id)
+    if u is None:
+        raise AppError(404, "not_found", "User not found.")
+    accounts.soft_delete(db, u, admin.id, by_self=False, reason=body.reason, ip=client.ip)
+    db.commit()
+    return _admin_user(load_user(db, user_id))  # type: ignore[arg-type]
+
+
+@router.post("/users/{user_id}/restore", response_model=AdminUser, summary="Restore an account deleted in the last 30 days")
+def restore_user(user_id: uuid.UUID, admin: User = Admin, db: Session = Depends(get_db),
+                 client: Client = Depends(get_client)) -> AdminUser:
+    u = load_user(db, user_id)
+    if u is None:
+        raise AppError(404, "not_found", "User not found (it may have been permanently erased).")
+    accounts.restore(db, u, admin.id, client.ip)
+    notify(db, [u.id], "account.restored", "Your EcoLoop account was restored", "You can sign in again.", "/dashboard")
     db.commit()
     return _admin_user(load_user(db, user_id))  # type: ignore[arg-type]
 

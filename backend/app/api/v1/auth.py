@@ -143,6 +143,31 @@ def add_roles(
     return auth_service.to_me(onboarding_service.add_roles(db, user, body, client))
 
 
+class DeleteAccountRequest(BaseModel):
+    confirm: str = Field(max_length=20)
+    password: str | None = Field(default=None, max_length=128)
+
+
+@router.post("/delete-account", response_model=MessageResponse, summary="Delete your own account (restorable for 30 days)")
+def delete_account(body: DeleteAccountRequest, response: Response, user: User = Depends(get_user_allowing_pending),
+                   db: Session = Depends(get_db), client: Client = Depends(get_client),
+                   settings: Settings = Depends(get_settings)) -> MessageResponse:
+    from app.core.security import verify_password
+    from app.models.enums import Role
+    from app.services import accounts
+
+    if body.confirm != "DELETE":
+        raise AppError(422, "confirmation_required", "Type DELETE to confirm.")
+    if user.password_hash and not verify_password(body.password or "", user.password_hash):
+        raise AppError(400, "wrong_password", "Your password is incorrect.")
+    if Role.ADMIN in user.role_set:
+        raise AppError(422, "admin_cannot_self_delete", "Administrators can't delete their own account. Ask another admin.")
+    accounts.soft_delete(db, user, user.id, by_self=True, reason=None, ip=client.ip)
+    db.commit()
+    _clear_refresh_cookie(response, settings)
+    return MessageResponse(message="Your account is deleted. Sign in within 30 days if you change your mind; after that it's erased.")
+
+
 @router.post("/password/change", response_model=MessageResponse)
 def change_password(
     body: ChangePasswordRequest, user: User = Depends(get_user_allowing_pending),

@@ -173,7 +173,7 @@ def refresh_session(db: Session, raw: str | None, client: Client) -> IssuedSessi
     if as_utc(token.expires_at) <= now:
         raise _invalid_session()
     user = load_user(db, token.user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.deleted_at is not None:
         raise _invalid_session()
 
     session = issue_session(db, user, client, family_id=token.family_id)
@@ -208,7 +208,10 @@ def revoke_all_sessions(db: Session, user_id: uuid.UUID) -> None:
 # --- Email & password ----------------------------------------------------------
 def register(db: Session, email: str, password: str, full_name: str, client: Client) -> IssuedSession:
     _check_password(password, email)
-    if get_user_by_email(db, email) is not None:
+    existing = get_user_by_email(db, email)
+    if existing is not None:
+        if existing.deleted_at is not None:
+            raise AppError(409, "email_taken", "An account with this email was recently deleted. Sign in to restore it, or contact the EcoLoop team.")
         raise AppError(409, "email_taken", "An account with this email already exists. Try signing in.")
     user = User(email=email, password_hash=hash_password(password))
     user.profile = Profile(full_name=full_name)
@@ -234,6 +237,13 @@ def login(db: Session, email: str, password: str, client: Client) -> IssuedSessi
                          entity_id=user.id, ip=client.ip)
             db.commit()
         raise AppError(401, "invalid_credentials", "Incorrect email or password.")
+    if user.deleted_at is not None:
+        # Signing in within the window cancels a deletion the user asked for.
+        from app.services import accounts
+
+        if not user.deleted_by_self:
+            raise AppError(403, "account_deleted", "This account was deleted. Contact the EcoLoop team within 30 days of deletion to restore it.")
+        accounts.restore(db, user, user.id, client.ip)
     if not user.is_active:
         raise AppError(403, "account_disabled", "This account has been disabled.")
     if password_needs_rehash(user.password_hash):  # type: ignore[arg-type]
@@ -263,7 +273,7 @@ def request_password_reset(db: Session, email: str, client: Client) -> None:
     """Always succeeds from the caller's point of view (no account enumeration)."""
     settings = get_settings()
     user = get_user_by_email(db, email)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.deleted_at is not None:
         return
     now = utcnow()
     db.execute(

@@ -159,6 +159,12 @@ def sign_in(db: Session, claims: dict[str, Any], client: Client) -> IssuedSessio
         return issue_session(db, user, client)
 
     user = get_user_by_email(db, email)
+    if user is not None and user.deleted_at is not None:
+        if not user.deleted_by_self:
+            raise GoogleSignInError("account_deleted")
+        from app.services import accounts
+
+        accounts.restore(db, user, user.id, client.ip)  # signing in cancels a self-requested deletion
     if user is not None:
         if not user.is_active:
             raise GoogleSignInError("account_disabled")

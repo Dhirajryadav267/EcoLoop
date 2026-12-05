@@ -42,6 +42,8 @@
 | POST | `/auth/logout` | cookie | Revoke this session |
 | POST | `/auth/logout-all` | bearer | Revoke all sessions |
 | GET | `/auth/me` | bearer | Current account, roles, profile |
+| POST | `/auth/roles` | bearer | Add roles after onboarding, with each role's details |
+| POST | `/auth/delete-account` | bearer | `{confirm: "DELETE", password}`; signing in within 30 days cancels it |
 | POST | `/auth/onboarding` | bearer | Complete setup once: name, phone, optional password, location, roles, role details |
 | POST | `/auth/password/change` | bearer | Change (or set first) password |
 | POST | `/auth/password/forgot` | — | Email a reset link (always 202) |
@@ -138,6 +140,8 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | GET | `/admin/users?q=&role=&active=&offset=&limit=` | Search users |
 | POST | `/admin/users/{id}/status` | `{active, reason}`; disabling revokes all sessions |
 | POST | `/admin/users/{id}/roles` | `{add: [], remove: []}`; can't remove your own admin role |
+| POST | `/admin/users/{id}/delete` | Soft-delete (signs out, releases Google link, cancels open listings); restorable for 30 days |
+| POST | `/admin/users/{id}/restore` | Restore within 30 days |
 | GET | `/admin/food/donations?status=` · `/admin/ewaste/requests?status=` | Workflow monitoring |
 | GET | `/admin/audit?action=&actor=&entity_type=&entity_id=&before=&limit=` | Audit log, newest first, cursor paging via `next_before` |
 | GET/POST | `/admin/categories/{food or ewaste}` | List / add categories |

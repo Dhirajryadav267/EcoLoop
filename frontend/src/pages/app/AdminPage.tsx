@@ -196,6 +196,9 @@ interface AdminUser {
   google_linked: boolean;
   created_at: string;
   last_login_at: string | null;
+  deleted_at: string | null;
+  deleted_by_self: boolean;
+  purge_on: string | null;
 }
 
 const ALL_ROLES: Role[] = ["citizen", "food_donor", "ngo", "recycler", "volunteer", "admin"];
@@ -204,10 +207,32 @@ function UserRow({ u }: { u: AdminUser }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const act = useMutation({
     mutationFn: async ({ path, body }: { path: string; body: unknown }) => (await api.post<AdminUser>(path, body)).data,
-    onSuccess: () => { setConfirm(false); void qc.invalidateQueries({ queryKey: ["admin", "users"] }); },
+    onSuccess: () => { setConfirm(false); setConfirmDelete(false); void qc.invalidateQueries({ queryKey: ["admin", "users"] }); },
   });
+  if (u.deleted_at) {
+    return (
+      <li className="space-y-2 py-3 opacity-80">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium">{u.name || "—"} <span className="font-normal text-muted-foreground">· {u.email}</span></p>
+            <p className="mt-1 flex flex-wrap gap-1">
+              <Badge variant="danger">Deleted{u.deleted_by_self ? " by the user" : ""}</Badge>
+              {u.roles.map((r) => <Badge key={r} variant="outline">{ROLE_LABELS[r]}</Badge>)}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Deleted {formatDateTime(u.deleted_at)} · erased permanently on {formatDateTime(u.purge_on)} unless restored
+            </p>
+          </div>
+          <Button size="sm" variant="outline" disabled={act.isPending}
+            onClick={() => act.mutate({ path: `/admin/users/${u.id}/restore`, body: {} })}>Restore account</Button>
+        </div>
+        {act.isError && <FormAlert>{errorMessage(act.error)}</FormAlert>}
+      </li>
+    );
+  }
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -233,6 +258,15 @@ function UserRow({ u }: { u: AdminUser }) {
             </>
           ) : (
             <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>{u.is_active ? "Disable…" : "Enable…"}</Button>
+          )}
+          {confirmDelete ? (
+            <>
+              <Button size="sm" className="bg-red-700 hover:bg-red-800" disabled={act.isPending}
+                onClick={() => act.mutate({ path: `/admin/users/${u.id}/delete`, body: {} })}>Delete (30-day restore)</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            </>
+          ) : (
+            <Button size="sm" variant="ghost" className="text-red-700" onClick={() => setConfirmDelete(true)}>Delete…</Button>
           )}
         </div>
       </div>
@@ -260,9 +294,13 @@ function UsersTab() {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
+  const [state, setState] = useState("");
   const { data, isPending, error } = useQuery({
-    queryKey: ["admin", "users", query, role],
-    queryFn: async () => (await api.get<{ items: AdminUser[]; total: number }>("/admin/users", { params: { q: query || undefined, role: role || undefined, limit: 100 } })).data,
+    queryKey: ["admin", "users", query, role, state],
+    queryFn: async () => (await api.get<{ items: AdminUser[]; total: number }>("/admin/users", { params: {
+      q: query || undefined, role: role || undefined, limit: 100,
+      deleted: state === "deleted" ? true : undefined, active: state === "disabled" ? false : undefined,
+    } })).data,
   });
   return (
     <div className="space-y-4">
@@ -271,6 +309,11 @@ function UsersTab() {
         <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
           <option value="">All roles</option>
           {ALL_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+        </select>
+        <select aria-label="Account state" value={state} onChange={(e) => setState(e.target.value)} className="h-10 rounded-md border border-input bg-card px-3 text-sm">
+          <option value="">All accounts</option>
+          <option value="deleted">Deleted (restorable)</option>
+          <option value="disabled">Disabled</option>
         </select>
         <Button type="submit" variant="outline"><Search aria-hidden="true" /> Search</Button>
       </form>

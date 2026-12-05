@@ -114,3 +114,14 @@ def services(settings: Settings = Depends(get_settings)) -> ServicesResponse:
             "Routing is off. Maps show straight-line distance only.",
         ),
     )
+
+
+@router.get("/purge-deleted-accounts", include_in_schema=False)
+def purge_deleted_accounts() -> dict[str, int]:
+    """Called daily by Vercel Cron. Idempotent and harmless if called by anyone:
+    it only erases accounts whose 30-day restore window has passed."""
+    from app.db.session import _session_factory
+    from app.services import accounts
+
+    with _session_factory()() as db:
+        return {"purged": accounts.purge_due(db)}

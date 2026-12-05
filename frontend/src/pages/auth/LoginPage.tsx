@@ -21,6 +21,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_admin_blocked: "For security, administrator accounts on this email domain sign in with their email and password.",
   google_unavailable: "Google sign-in isn't available right now. Use your email and password.",
   account_disabled: "This account has been disabled.",
+  account_deleted: "This account was deleted. Contact the EcoLoop team within 30 days of deletion to restore it.",
   rate_limited: "Too many attempts. Please wait a few minutes and try again.",
 };
 

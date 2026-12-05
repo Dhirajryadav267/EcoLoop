@@ -58,7 +58,7 @@ sequenceDiagram
 1. A known Google subject (`sub`) signs into its linked account.
 2. Otherwise, if an account has the same **verified** Google email, it is linked to the existing account.
    - If that account's password was never verified, the password is **discarded** and its sessions revoked. This stops someone registering a victim's address ahead of time.
-   - **Admin accounts are never linked by email**, because a domain can change hands. Admins sign in with their password.
+   - **Admin accounts are linked by email only for Google-owned addresses** (`@gmail.com`, `@googlemail.com`), where Google owns the domain and addresses are never reissued. Admins on any other domain sign in with their password, because a custom domain can change hands. A linked admin keeps their password.
 3. Otherwise a new account is created with **no roles**, and the user picks roles during onboarding. Google users are never given privileged roles automatically.
 
 ### Google Cloud Console setup
@@ -103,3 +103,10 @@ SMTP_USERNAME=you@gmail.com
 SMTP_PASSWORD=<16-character app password>
 SMTP_FROM=EcoLoop <you@gmail.com>
 ```
+
+## Account deletion
+
+- **Admin → Users → Delete…** or **Account → Delete my account** (password plus typing DELETE) soft-deletes the account. It is signed out everywhere, its Google link is released, and its open donations and requests are cancelled.
+- **Restore window: 30 days.** Admins can restore any deleted account. A user who deleted their own account cancels it by signing in again. While deleted, the email can't be registered again.
+- **After 30 days** a daily Vercel Cron job (`/api/v1/health/purge-deleted-accounts`, 03:00 UTC) erases the account and everything that cascades from it. Impact records stay, anonymised, so platform totals remain correct.
+- Admins can't delete their own account.

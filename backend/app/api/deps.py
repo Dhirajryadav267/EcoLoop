@@ -34,6 +34,8 @@ def _authenticate(credentials: HTTPAuthorizationCredentials | None, db: Session)
     user = load_user(db, user_id) if user_id else None
     if user is None:
         raise AppError(401, "not_authenticated", "Your session has expired. Please sign in again.")
+    if user.deleted_at is not None:
+        raise AppError(403, "account_deleted", "This account was deleted. Contact the EcoLoop team within 30 days of deletion to restore it.")
     if not user.is_active:
         raise AppError(403, "account_disabled", "This account has been disabled.")
     return user

@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { DeleteAccountCard } from "@/features/auth/DeleteAccountCard";
 import { AddRolesCard } from "@/features/onboarding/AddRolesCard";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
 import {
@@ -333,6 +334,8 @@ export function AccountPage() {
           )}
         </CardContent>
       </Card>
+
+      <DeleteAccountCard user={user} />
     </div>
   );
 }
