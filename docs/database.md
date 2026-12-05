@@ -10,6 +10,12 @@ Conventions:
 - Authentication accounts (`users`) are separate from personal `profiles` and from `organizations`.
 - Demonstration data is loaded by a separate seed script (Phase 3+), never by migrations. Migrations contain no passwords or secrets.
 
+## Supabase Data API lockdown
+
+Supabase publishes the `public` schema through its Data API, and the publishable key is public by design. EcoLoop never uses that API. Migration `0002` therefore enables **Row Level Security with no policies** on every table, so nothing is reachable through the Data API. The backend connects as the table owner, which RLS doesn't restrict.
+
+**Rule:** every migration that creates a table must also enable RLS on it (see `0002` for the pattern).
+
 ## Implemented (migration `0001`)
 
 | Table | Purpose | Key constraints |
