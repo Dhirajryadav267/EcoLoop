@@ -96,3 +96,35 @@ describe("dashboard live feed", () => {
     expect(vi.mocked(api.get)).toHaveBeenCalledWith("/feed/nearby", expect.objectContaining({ params: { everywhere: true } }));
   });
 });
+
+describe("dashboard history and reviews", () => {
+  it("shows recent history with who was involved, and the user's ratings per role", async () => {
+    const now = new Date().toISOString();
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      if (url === "/auth/me") return { data: ME };
+      if (url === "/notifications") return { data: { items: [], unread: 0 } };
+      if (url === "/feed/nearby") return { data: { ...FEED, items: [] } };
+      if (url === "/history") return { data: { items: [{
+        kind: "food", id: "d9", title: "Dal and rice", subtitle: "", status: "completed", your_role: "donor",
+        people: [{ label: "Donated by", name: "Me" }, { label: "Received by", name: "Annapurna" }, { label: "Collected by", name: "Kiran" }],
+        image_url: null, link: "/food/donations/d9", date: now, picked_up_at: now, delivered_at: now, completed: true, reviewed: false, can_rate: true,
+      }] } };
+      if (url === "/reviews/users/u1?context=food") return { data: { subject: "user", name: "C", rating: { average: 4, count: 1 }, distribution: {},
+        reviews: [{ id: "rv1", rating: 4, comment: "Well packed", reviewer_role: "ngo", reviewer_name: "Annapurna", item_title: "Dal and rice", created_at: now, mine: false }] } };
+      if (url === "/reviews/users/u1?context=ewaste") return { data: { subject: "user", name: "C", rating: { average: null, count: 0 }, distribution: {}, reviews: [] } };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    renderRoute("/dashboard", { signedIn: true });
+
+    const history = await screen.findByRole("region", { name: "Your recent history" });
+    expect(await within(history).findByRole("link", { name: "Dal and rice" })).toHaveAttribute("href", "/food/donations/d9");
+    expect(within(history).getByText(/Received by: Annapurna · Collected by: Kiran/)).toBeInTheDocument();
+    expect(within(history).getByText(/waiting for your rating/)).toBeInTheDocument();
+    expect(within(history).getByRole("link", { name: /Rate now/ })).toHaveAttribute("href", "/food/donations/d9#reviews");
+
+    const reviews = screen.getByRole("region", { name: "Your ratings & reviews" });
+    expect(within(reviews).getByText("As a food donor")).toBeInTheDocument();
+    expect(within(reviews).getByText("As an e-waste requester")).toBeInTheDocument();
+    expect(await within(reviews).findByText("“Well packed”")).toBeInTheDocument();
+  });
+});

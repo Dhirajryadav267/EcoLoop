@@ -67,7 +67,7 @@ Every detail page shows a **Next step** panel that says whose turn it is ("Your 
 
 **Ratings and reviews.** After a completed donation, the donor rates the NGO and the NGO rates the donor (1–5 stars and an optional comment, once per side, within 60 days). Ratings appear on NGO requests, donation pages, the feed and each user's Account page. After a completed e-waste collection, the citizen and the recycler rate each other the same way. Admins can hide abusive reviews, which then stop counting.
 
-**History.** Every user has a History page listing each donation, received donation, pickup and e-waste collection they took part in: who donated it, which NGO received it, who collected it (or which recycler handled it), when it was picked up and delivered, and a shortcut to rate it if they haven't yet. Each detail page's timeline also names who did each step.
+**History.** Every dashboard shows your recent history and your ratings and latest reviews for each role you're rated in. Every user also has a History page listing each donation, received donation, pickup and e-waste collection they took part in: who donated it, which NGO received it, who collected it (or which recycler handled it), when it was picked up and delivered, and a shortcut to rate it if they haven't yet. Each detail page's timeline also names who did each step.
 
 ## Features
 

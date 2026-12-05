@@ -28,6 +28,7 @@ import { useEwasteSummary } from "@/features/ewaste/types";
 import { useFoodSummary } from "@/features/food/api";
 import { relative } from "@/features/food/labels";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
+import { RecentHistoryPanel, ReviewsPanel } from "@/features/history/DashboardCards";
 import { RatingBadge } from "@/features/reviews/Reviews";
 import { ConfirmEmailBanner } from "@/pages/auth/VerifyEmailPage";
 import { api, errorCode, errorMessage } from "@/services/api";
@@ -392,6 +393,10 @@ export function DashboardPage() {
       )}
 
       <MyImpact user={user} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <RecentHistoryPanel />
+        <ReviewsPanel user={user} />
+      </div>
       <LiveNearYou />
 
       {!user.roles.some((r) => ["food_donor", "citizen", "ngo", "recycler", "volunteer"].includes(r)) && (

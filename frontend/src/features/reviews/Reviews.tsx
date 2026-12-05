@@ -26,7 +26,7 @@ export interface Review {
   mine: boolean;
 }
 
-interface RatingSummary {
+export interface RatingSummary {
   subject: "user" | "organization";
   name: string;
   rating: RatingBrief;
@@ -44,7 +44,7 @@ export interface ReviewSubject {
 
 const ROLE_LABEL: Record<Review["reviewer_role"], string> = { donor: "Donor", ngo: "NGO", citizen: "Citizen", recycler: "Recycler" };
 
-function summaryUrl(s: ReviewSubject): string {
+export function summaryUrl(s: ReviewSubject): string {
   return s.kind === "user" ? `/reviews/users/${s.id}${s.context ? `?context=${s.context}` : ""}` : `/reviews/organizations/${s.id}`;
 }
 
