@@ -9,6 +9,7 @@ import {
   Home,
   LogOut,
   Menu,
+  MessageSquareQuote,
   PlusCircle,
   Recycle,
   Search,
@@ -67,6 +68,7 @@ export function navFor(user: Me): NavGroup[] {
   if (has("volunteer") || has("ngo")) groups.push({ title: "Pickups", items: [{ to: "/pickups", label: "My pickups", icon: Truck }] });
   groups.push({ title: "You", items: [
     { to: "/history", label: "History", icon: History },
+    { to: "/reviews", label: "Reviews", icon: MessageSquareQuote },
     { to: "/notifications", label: "Notifications", icon: Bell },
     { to: "/account", label: "Account", icon: UserRound },
   ] });
@@ -167,6 +169,15 @@ export function AppLayout() {
           <Link to="/dashboard" className="text-forest-900 lg:hidden" aria-label="EcoLoop home"><Logo /></Link>
         </div>
         <div className="flex items-center gap-1">
+          {/* Phones: one tap to history and reviews (the full menu is in the drawer). */}
+          <NavLink to="/history" aria-label="History" title="History"
+            className={({ isActive }) => cn("rounded-md p-2 lg:hidden", isActive ? "bg-lime-200 text-forest-950" : "text-forest-900 hover:bg-muted")}>
+            <History className="size-5" aria-hidden="true" />
+          </NavLink>
+          <NavLink to="/reviews" aria-label="Reviews" title="Reviews"
+            className={({ isActive }) => cn("rounded-md p-2 lg:hidden", isActive ? "bg-lime-200 text-forest-950" : "text-forest-900 hover:bg-muted")}>
+            <MessageSquareQuote className="size-5" aria-hidden="true" />
+          </NavLink>
           <NotificationBell />
           <Link to="/account" className="ml-1 hidden size-9 items-center justify-center rounded-full bg-forest-800 text-sm font-semibold text-white sm:flex" aria-label="Account">
             {initials(user)}

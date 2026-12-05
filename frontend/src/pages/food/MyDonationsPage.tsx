@@ -22,7 +22,7 @@ export function ImpactStrip({ scope }: { scope: "platform" | "mine" }) {
   if (!data) return null;
   const units = Object.entries(data.quantity_by_unit);
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
       <Stat label="Donations completed" value={String(data.completed_donations)} />
       <Stat label="Estimated meals" value={data.estimated_meals.toLocaleString()} note={data.estimated_meals_note} />
       <Stat
@@ -35,9 +35,9 @@ export function ImpactStrip({ scope }: { scope: "platform" | "mine" }) {
 
 export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="min-w-0 rounded-lg border bg-card p-3 sm:p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-forest-950">{value}</p>
+      <p className="mt-1 break-words text-xl font-semibold tabular-nums text-forest-950 sm:text-2xl">{value}</p>
       {note && <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{note}</p>}
     </div>
   );

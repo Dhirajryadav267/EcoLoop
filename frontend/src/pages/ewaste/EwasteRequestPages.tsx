@@ -76,7 +76,7 @@ export function MyEwasteRequestsPage() {
         <Button asChild><Link to="/ewaste/requests/new"><Plus aria-hidden="true" /> New collection request</Link></Button>
       </div>
       {summary && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
           <Stat label="Collections completed" value={String(summary.completed_collections)} />
           <Stat label="Items recycled" value={String(summary.items_collected)} />
           <Stat label="Weight recycled" value={`${summary.recycled_weight_kg} kg`} note={summary.recycled_weight_note} />

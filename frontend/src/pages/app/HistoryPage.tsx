@@ -32,7 +32,7 @@ export interface HistoryEntry {
 }
 
 const ROLE: Record<NonNullable<HistoryEntry["your_role"]>, string> = {
-  donor: "You donated", ngo: "Your NGO received", collector: "You collected", citizen: "You recycled", recycler: "Your recycler collected",
+  donor: "You donated", ngo: "Your NGO received", collector: "You collected", citizen: "Your e-waste", recycler: "Your recycler handled",
 };
 
 const ADMIN_ROLE: Record<NonNullable<HistoryEntry["your_role"]>, string> = {
@@ -93,10 +93,10 @@ export function HistoryCard({ e, viewer = "you" }: { e: HistoryEntry; viewer?: "
   const Icon = e.kind === "food" ? UtensilsCrossed : Cpu;
   return (
     <li className="rounded-lg border bg-card p-4">
-      <div className="flex gap-4">
+      <div className="flex gap-3 sm:gap-4">
         {e.image_url
-          ? <img src={e.image_url} alt="" loading="lazy" className="size-20 shrink-0 rounded-md object-cover" />
-          : <span className="flex size-20 shrink-0 items-center justify-center rounded-md bg-muted"><Icon className="size-7 text-muted-foreground" aria-hidden="true" /></span>}
+          ? <img src={e.image_url} alt="" loading="lazy" className="size-16 shrink-0 rounded-md object-cover sm:size-20" />
+          : <span className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted sm:size-20"><Icon className="size-7 text-muted-foreground" aria-hidden="true" /></span>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -116,16 +116,16 @@ export function HistoryCard({ e, viewer = "you" }: { e: HistoryEntry; viewer?: "
 
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {e.people.map((p) => (
-              <div key={p.label + p.name} className="flex gap-1.5">
-                <dt className="text-muted-foreground">{p.label}:</dt>
-                <dd className="font-medium">{p.name}</dd>
+              <div key={p.label + p.name} className="flex min-w-0 gap-1.5">
+                <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{p.label}:</dt>
+                <dd className="min-w-0 break-words font-medium">{p.name}</dd>
               </div>
             ))}
             {e.picked_up_at && (
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">Picked up:</dt><dd>{formatDateTime(e.picked_up_at)}</dd></div>
+              <div className="flex gap-1.5"><dt className="shrink-0 whitespace-nowrap text-muted-foreground">Picked up:</dt><dd>{formatDateTime(e.picked_up_at)}</dd></div>
             )}
             {e.delivered_at && (
-              <div className="flex gap-1.5"><dt className="text-muted-foreground">{e.kind === "food" ? "Delivered" : "Received"}:</dt><dd>{formatDateTime(e.delivered_at)}</dd></div>
+              <div className="flex gap-1.5"><dt className="shrink-0 whitespace-nowrap text-muted-foreground">{e.kind === "food" ? "Delivered" : "Received"}:</dt><dd>{formatDateTime(e.delivered_at)}</dd></div>
             )}
           </dl>
 

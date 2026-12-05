@@ -37,3 +37,28 @@ describe("history", () => {
     expect(screen.getByRole("link", { name: /rate now/i })).toHaveAttribute("href", "/food/donations/d1#reviews");
   });
 });
+
+describe("reviews page", () => {
+  it("lists items waiting for a rating, ratings per role and reviews about you", async () => {
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      if (url === "/auth/me") return { data: { ...NGO_USER, roles: ["food_donor"] } };
+      if (url === "/notifications") return { data: { items: [], unread: 0 } };
+      if (url === "/history") return { data: { items: [{
+        kind: "food", id: "d1", title: "Veg biryani", subtitle: "", status: "completed", your_role: "donor",
+        people: [{ label: "Received by", name: "Annapurna" }], image_url: null, link: "/food/donations/d1", date: now,
+        picked_up_at: null, delivered_at: null, completed: true, reviewed: false, can_rate: true,
+      }] } };
+      if (url === "/reviews/users/u2?context=food") return { data: { subject: "user", name: "Asha", rating: { average: 5, count: 1 }, distribution: { "5": 1 },
+        reviews: [{ id: "r1", rating: 5, comment: "Lovely food", reviewer_role: "ngo", reviewer_name: "Annapurna", item_title: "Dal", created_at: now, mine: false }] } };
+      throw new Error(`unexpected ${url}`);
+    }) as never);
+
+    renderRoute("/reviews", { signedIn: true });
+    expect(await screen.findByText("Waiting for your rating (1)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Rate now/ })).toHaveAttribute("href", "/food/donations/d1#reviews");
+    expect(screen.getByText("As a food donor")).toBeInTheDocument();
+    expect(await screen.findByText("Lovely food")).toBeInTheDocument();
+    // Reachable from the menu and from the phone top bar.
+    expect(screen.getAllByRole("link", { name: "Reviews" }).map((a) => a.getAttribute("href"))).toEqual(["/reviews", "/reviews"]);
+  });
+});

@@ -103,9 +103,10 @@ export function RatingBadge({ rating, subject, className }: {
   );
 }
 
-function ReviewItem({ r, showDonation }: { r: Review; showDonation?: boolean }) {
+export function ReviewItem({ r, showDonation, label }: { r: Review; showDonation?: boolean; label?: string }) {
   return (
     <li className="py-3">
+      {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <Stars value={r.rating} />

@@ -75,7 +75,7 @@ function OverviewTab({ go }: { go: (t: Tab) => void }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Users" value={String(data.users_total)} note={data.users_disabled ? `${data.users_disabled} disabled` : undefined} />
         <Stat label="Waiting for verification" value={String(pending)} />
         <Stat label="Open food donations" value={String(data.food.open_donations)} />
@@ -106,7 +106,7 @@ function OverviewTab({ go }: { go: (t: Tab) => void }) {
             <div className="max-h-72 overflow-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-muted-foreground"><th className="py-1">Day</th><th>Food donations</th><th>E-waste collections</th><th>New users</th></tr></thead>
-                <tbody>{series.map((p) => <tr key={p.date} className="border-t"><td className="py-1">{p.label}</td><td>{p.food_completed}</td><td>{p.ewaste_completed}</td><td>{p.new_users}</td></tr>)}</tbody>
+                <tbody>{series.map((p) => <tr key={p.date} className="border-t"><td className="whitespace-nowrap py-1 pr-2">{p.label}</td><td>{p.food_completed}</td><td>{p.ewaste_completed}</td><td>{p.new_users}</td></tr>)}</tbody>
               </table>
             </div>
           ) : (
@@ -533,10 +533,10 @@ export function AdminPage() {
           <Button asChild variant="outline"><Link to="/admin/api-docs">API documentation</Link></Button>
         </div>
       </div>
-      <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
+      <div role="tablist" aria-label="Admin sections" className="-mx-4 flex gap-1 overflow-x-auto border-y bg-card p-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:rounded-lg sm:border">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={cn("rounded-md px-3 py-1.5 text-sm", tab === t.key ? "bg-forest-800 text-white" : "text-muted-foreground hover:bg-muted")}>
+            className={cn("shrink-0 rounded-md px-3 py-1.5 text-sm", tab === t.key ? "bg-forest-800 text-white" : "text-muted-foreground hover:bg-muted")}>
             {t.label}
           </button>
         ))}

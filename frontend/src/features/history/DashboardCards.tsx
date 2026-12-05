@@ -12,7 +12,7 @@ import type { Me } from "@/types/auth";
 import { cn } from "@/utils/cn";
 
 const ROLE: Record<NonNullable<HistoryEntry["your_role"]>, string> = {
-  donor: "You donated", ngo: "Your NGO received", collector: "You collected", citizen: "You recycled", recycler: "You recycled for them",
+  donor: "You donated", ngo: "Your NGO received", collector: "You collected", citizen: "Your e-waste", recycler: "Your recycler handled",
 };
 const status = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/_/g, " ");
 
