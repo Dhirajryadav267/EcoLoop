@@ -50,10 +50,19 @@
 - [ ] Organization verification document uploads (upload plumbing exists: purpose `org_document`)
 - [ ] Demonstration seed script (planned with Phase 4 so it covers both modules)
 
-## Phase 4 — E-waste
-- [ ] Categories, requests, items; confirmation of the AI-suggested vs user-selected category
-- [ ] Recycler profiles, matching, acceptance, collection lifecycle
-- [ ] Citizen and recycler dashboards
+## Phase 4 — E-waste ✅
+- [x] E-waste categories table (13, incl. tablets), seeded reference data
+- [x] Photo classification via NVIDIA vision model behind a provider interface; every attempt logged (`ai_prediction_logs`)
+- [x] Honest fallbacks: no model → manual; provider error/timeout → manual; low model-reported likelihood (< `EWASTE_CONFIDENCE_THRESHOLD`, 0.6) → manual
+- [x] AI-predicted vs user-confirmed category stored separately; suggestion copied from the server log (not client input)
+- [x] Requests with items (quantity, weight, condition), pickup location, availability window
+- [x] Deterministic recycler matching (radius, all categories accepted, capacity, load) with reasons and ineligibility explanations
+- [x] Full lifecycle with recycler accept/decline, scheduling, receipt weight, processing, recycled, completed; citizen cancel before pickup
+- [x] Exact address and requester contact only after the recycler accepts
+- [x] E-waste analytics from impact records (weight = recorded receipt weights)
+- [x] Pages: my collections, new request (photo → suggestion → confirm), detail (choose recycler / recycler actions), recycler queue
+- [x] Tests: 120 backend, 18 frontend
+- [ ] Local MobileNetV3/ResNet18 classifier (Phase 5: dataset + license review, training, measured evaluation)
 
 ## Phase 5 — AI
 - [ ] NVIDIA Build client (timeouts, validation, logging, health)

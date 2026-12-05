@@ -58,14 +58,19 @@ def _schema() -> Iterator[None]:
     Base.metadata.drop_all(engine)
 
 
-REFERENCE_TABLES = {"food_categories"}  # seeded by migrations; kept between tests
+REFERENCE_TABLES = {"food_categories", "ewaste_categories"}  # seeded by migrations; kept between tests
 
 
 def _seed_reference_data(engine) -> None:  # type: ignore[no-untyped-def]
     from app.models.catalog import LABELS
+    from app.models.ewaste import EwasteCategoryRow
     from app.models.food import FoodCategoryRow
 
     with engine.begin() as conn:
+        conn.execute(EwasteCategoryRow.__table__.insert(), [
+            {"slug": slug, "label": label, "description": None, "is_active": True, "sort_order": i}
+            for i, (slug, label) in enumerate(LABELS["ewaste_categories"].items())
+        ])
         conn.execute(FoodCategoryRow.__table__.insert(), [
             {"slug": slug, "label": label, "is_active": True, "sort_order": i}
             for i, (slug, label) in enumerate(LABELS["food_categories"].items())

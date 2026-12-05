@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert, ClipboardList, MapPin, Search, ShieldCheck, Truck, UserRound, UtensilsCrossed } from "lucide-react";
+import { CheckCircle2, CircleAlert, ClipboardList, MapPin, Recycle, Search, ShieldCheck, Truck, UserRound, UtensilsCrossed } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -137,16 +137,10 @@ export function DashboardPage() {
           <Tool to="/pickups" icon={Truck} title="My pickups" text="Pickups assigned to you, from collection to delivery." />
         )}
         {user.roles.includes("citizen") && (
-          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">E-waste collection</p>
-            Requesting e-waste collection is the next feature being added to EcoLoop.
-          </div>
+          <Tool to="/ewaste/requests" icon={Recycle} title="Recycle e-waste" text="Request collection of old electronics and track it to recycling." />
         )}
         {user.roles.includes("recycler") && (
-          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">Recycling requests</p>
-            Receiving e-waste collection requests is the next feature being added to EcoLoop.
-          </div>
+          <Tool to="/ewaste/recycler" icon={Recycle} title="Collection requests" text="Accept requests, schedule pickups and record what you receive." />
         )}
       </div>
 

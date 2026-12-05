@@ -91,6 +91,24 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | GET | `/analytics/food/summary` · `/food/impact/mine` | — / signed in | Figures from impact records |
 | POST | `/admin/food/donations/{id}/remove` | admin | Remove a listing (reason required) |
 
+### E-waste (Phase 4)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/ewaste/categories` | — | Active categories |
+| POST | `/ewaste/classify` | citizen | `{file_id}` → suggestion: `status` (ok / low_confidence / unavailable / error), top-3 with model-reported likelihoods, `requires_manual_selection` |
+| POST | `/ewaste/requests` | citizen | Items (`confirmed_category`, optional `photo_file_id` + `prediction_id`), pickup location, availability window |
+| GET | `/ewaste/requests/mine` | citizen | Own requests |
+| GET | `/ewaste/requests/{id}` | citizen / assigned recycler / admin | Role-aware view |
+| GET | `/ewaste/requests/{id}/matches` | citizen | Recyclers ranked, with eligibility and reasons |
+| POST | `/ewaste/requests/{id}/recycler` | citizen | Choose an eligible recycler → `matched` |
+| POST | `/ewaste/requests/{id}/cancel` | citizen | Before pickup |
+| GET | `/ewaste/recycler/requests` | verified recycler | Requests assigned to you |
+| POST | `/ewaste/requests/{id}/accept` · `/reject` | recycler | Decline returns it to the citizen |
+| POST | `/ewaste/requests/{id}/schedule` | recycler | `{scheduled_for, collector_name, collector_phone}` |
+| POST | `/ewaste/requests/{id}/picked-up` · `/received` · `/processing` · `/recycled` · `/complete` | recycler | `received` takes `{received_weight_kg}` |
+| GET | `/analytics/ewaste/summary` · `/ewaste/impact/mine` | — / signed in | Figures from impact records |
+
 ## Planned endpoint groups
 
-`/ewaste` (4), `/recyclers` (4), `/pickups` (4), `/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).
+`/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).

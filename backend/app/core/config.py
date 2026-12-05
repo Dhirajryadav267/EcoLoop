@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     NVIDIA_MODEL: str = ""
     NVIDIA_VISION_MODEL: str = ""
+    NVIDIA_TIMEOUT_SECONDS: float = 20.0
+    # Below this model-reported likelihood, the user must pick the category.
+    EWASTE_CONFIDENCE_THRESHOLD: float = 0.6
 
     # --- Maps --------------------------------------------------------------
     # Nominatim's usage policy requires an identifying User-Agent with contact.
@@ -139,6 +142,10 @@ class Settings(BaseSettings):
 
             _EPHEMERAL_KEY = secrets.token_urlsafe(48)
         return _EPHEMERAL_KEY
+
+    @property
+    def nvidia_vision_configured(self) -> bool:
+        return bool(self.NVIDIA_API_KEY.get_secret_value() and self.NVIDIA_VISION_MODEL)
 
     @property
     def smtp_configured(self) -> bool:

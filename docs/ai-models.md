@@ -35,6 +35,16 @@ Candidates came from NVIDIA's public model list (`GET /v1/models`, 31 models at 
 
 **These results show the models work and are fast enough. They are not an accuracy measurement:** one photo and one text prompt cannot establish accuracy. No accuracy figure is claimed anywhere in the product.
 
+## E-waste photo classification (implemented, Phase 4)
+
+`POST /api/v1/ewaste/classify` sends the verified photo to `NVIDIA_VISION_MODEL`. The prompt lists the category slugs and asks for at most three predictions, each with a likelihood. The server:
+- keeps only known slugs with likelihoods in [0, 1], sorted, top 3;
+- returns `ok` (and pre-selects the category) only when the top likelihood ≥ `EWASTE_CONFIDENCE_THRESHOLD` (default 0.6). Otherwise the result is `low_confidence` and the user must choose;
+- treats a missing model, timeout, HTTP error or unparseable reply as `unavailable` / `error`, and the user picks the category manually;
+- logs every attempt in `ai_prediction_logs`.
+
+The likelihoods are **the model's own estimates, not calibrated probabilities**, and the UI says so next to them. Because the suggestion is copied from the server log, a client can't fake one.
+
 ## Safeguards (implemented with the AI features, Phase 5)
 
 - **Suggestions only.** The AI-predicted e-waste category and the user-confirmed category are stored separately. The user always confirms or corrects, and low-confidence or invalid answers require manual selection.

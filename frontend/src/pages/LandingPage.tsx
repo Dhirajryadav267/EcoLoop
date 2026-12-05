@@ -15,6 +15,7 @@ import {
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import { useEwasteSummary } from "@/features/ewaste/types";
 import { useFoodSummary } from "@/features/food/api";
 import { Stat } from "@/pages/food/MyDonationsPage";
 
@@ -65,6 +66,7 @@ function Lifecycle({ label, steps }: { label: string; steps: string[] }) {
 /** Live figures computed from completed records; never placeholder numbers. */
 function ImpactSection() {
   const { data } = useFoodSummary("platform");
+  const { data: ew } = useEwasteSummary("platform");
   if (!data) return null;
   const units = Object.entries(data.quantity_by_unit);
   return (
@@ -81,6 +83,13 @@ function ImpactSection() {
             <Stat label="Estimated meals" value={data.estimated_meals.toLocaleString()} note={data.estimated_meals_note} />
             <Stat label="Food redistributed" value={units.map(([u, q]) => `${q.toLocaleString()} ${u}`).join(" · ")} />
             <Stat label="NGOs taking part" value={data.participating_ngos.toLocaleString()} />
+          </div>
+        )}
+        {ew && ew.completed_collections > 0 && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <Stat label="E-waste collections completed" value={ew.completed_collections.toLocaleString()} />
+            <Stat label="Electronic items recycled" value={ew.items_collected.toLocaleString()} />
+            <Stat label="E-waste weight recycled" value={`${ew.recycled_weight_kg.toLocaleString()} kg`} note={ew.recycled_weight_note} />
           </div>
         )}
       </div>

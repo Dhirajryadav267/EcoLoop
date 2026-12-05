@@ -24,6 +24,8 @@ import { DonationDetailPage } from "@/pages/food/DonationDetailPage";
 import { DonationEditorPage } from "@/pages/food/DonationEditorPage";
 import { MyDonationsPage } from "@/pages/food/MyDonationsPage";
 import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
+import { EwasteRequestDetailPage, MyEwasteRequestsPage, RecyclerRequestsPage } from "@/pages/ewaste/EwasteRequestPages";
+import { NewEwasteRequestPage } from "@/pages/ewaste/NewEwasteRequestPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
 
@@ -50,6 +52,10 @@ export function AppRoutes() {
         <Route path="food/donations/:id" element={<RequireAuth><DonationDetailPage /></RequireAuth>} />
         <Route path="food/discover" element={<RequireAuth role="ngo"><DiscoverPage /></RequireAuth>} />
         <Route path="food/requests" element={<RequireAuth role="ngo"><NgoRequestsPage /></RequireAuth>} />
+        <Route path="ewaste/requests" element={<RequireAuth role="citizen"><MyEwasteRequestsPage /></RequireAuth>} />
+        <Route path="ewaste/requests/new" element={<RequireAuth role="citizen"><NewEwasteRequestPage /></RequireAuth>} />
+        <Route path="ewaste/requests/:id" element={<RequireAuth><EwasteRequestDetailPage /></RequireAuth>} />
+        <Route path="ewaste/recycler" element={<RequireAuth role="recycler"><RecyclerRequestsPage /></RequireAuth>} />
         <Route path="pickups" element={<RequireAuth><MyPickupsPage /></RequireAuth>} />
         <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
 

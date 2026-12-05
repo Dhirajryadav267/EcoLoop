@@ -69,6 +69,18 @@ Accepted categories are stored as lists of slugs validated against `app/models/c
 | any non-final | rejected | admin (reason required) |
 | available … pickup_assigned | expired | automatically after the pickup deadline |
 
+## Implemented (migration `0006`)
+
+| Table | Purpose |
+|---|---|
+| `ewaste_categories` | Admin-manageable categories (13 seeded) |
+| `ai_prediction_logs` | Every classification attempt: provider, model, status, top predictions, latency, error. No image bytes stored. |
+| `ewaste_requests` | Collection requests: location, availability window, assigned recycler, status, received weight |
+| `ewaste_items` | Items: `ai_predicted_category` + `ai_confidence` (from the log) and `confirmed_category` (user's choice), quantity, weight, condition |
+| `ewaste_pickups` | Schedule and collector for a request |
+
+Recycler details are stored in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
+
 ## Full planned schema
 
 Tables are added in the phase that first needs them, each with its own migration.
@@ -105,8 +117,7 @@ erDiagram
 |---|---|
 | 1 | users, user_roles, profiles, oauth_accounts, refresh_tokens, system_settings, audit_logs |
 | 3 | food_categories, food_donations, food_requests, food_pickups, impact_records, stored_files (organization_documents later) |
-| 4 | ewaste_categories, ewaste_items, ewaste_requests, recycling_partners, ewaste_pickups |
-| 5 | ai_prediction_logs |
+| 4 | ewaste_categories, ewaste_items, ewaste_requests, ewaste_pickups, ai_prediction_logs |
 | 6 | notifications |
 | 7 | reviews |
 
