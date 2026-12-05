@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { CheckCircle2, CircleAlert, ClipboardList, MapPin, Search, ShieldCheck, Truck, UserRound, UtensilsCrossed } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
-import { ROLE_LABELS, SELF_SERVICE_ROLES } from "@/types/auth";
+import { ROLE_LABELS } from "@/types/auth";
+
+function Tool({ to, icon: Icon, title, text }: { to: string; icon: typeof Search; title: string; text: string }) {
+  return (
+    <Link to={to} className="group flex gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-forest-600 hover:bg-forest-50/50">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-forest-100 text-forest-800">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block font-medium group-hover:text-forest-800">{title}</span>
+        <span className="block text-sm text-muted-foreground">{text}</span>
+      </span>
+    </Link>
+  );
+}
 
 const ORG_KIND = { ngo: "NGO", recycler: "Recycler", food_business: "Food business" } as const;
 
@@ -108,31 +122,33 @@ export function DashboardPage() {
         </Card>
       )}
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>What you can do</CardTitle>
-          <CardDescription>
-            Donation, collection and pickup tools are being added to EcoLoop. Your roles are saved, so the tools for
-            them will appear on this page as each one goes live.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-y">
-            {user.roles.includes("admin") && (
-              <li className="py-3">
-                <p className="font-medium">Administrator</p>
-                <p className="text-sm text-muted-foreground">Verify partner organizations, manage users and review activity.</p>
-              </li>
-            )}
-            {SELF_SERVICE_ROLES.filter((r) => user.roles.includes(r.role)).map((r) => (
-              <li key={r.role} className="py-3">
-                <p className="font-medium">{r.label}</p>
-                <p className="text-sm text-muted-foreground">{r.description}</p>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      <h2 className="mt-8 font-semibold text-forest-950">Your tools</h2>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {user.roles.includes("food_donor") && (
+          <Tool to="/food/donations" icon={UtensilsCrossed} title="Donate surplus food" text="List food, accept NGO requests and follow each pickup." />
+        )}
+        {user.roles.includes("ngo") && (
+          <>
+            <Tool to="/food/discover" icon={Search} title="Find food donations" text="Browse and request donations near your NGO." />
+            <Tool to="/food/requests" icon={ClipboardList} title="Our requests" text="Track accepted donations and assign pickups." />
+          </>
+        )}
+        {(user.roles.includes("volunteer") || user.roles.includes("ngo")) && (
+          <Tool to="/pickups" icon={Truck} title="My pickups" text="Pickups assigned to you, from collection to delivery." />
+        )}
+        {user.roles.includes("citizen") && (
+          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">E-waste collection</p>
+            Requesting e-waste collection is the next feature being added to EcoLoop.
+          </div>
+        )}
+        {user.roles.includes("recycler") && (
+          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <p className="font-medium text-foreground">Recycling requests</p>
+            Receiving e-waste collection requests is the next feature being added to EcoLoop.
+          </div>
+        )}
+      </div>
 
       <div className="mt-6">
         <Button asChild variant="outline">

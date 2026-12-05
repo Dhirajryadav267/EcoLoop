@@ -15,6 +15,8 @@ import {
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import { useFoodSummary } from "@/features/food/api";
+import { Stat } from "@/pages/food/MyDonationsPage";
 
 function SectionHeading({ eyebrow, title, intro }: { eyebrow: string; title: string; intro: string }) {
   return (
@@ -57,6 +59,32 @@ function Lifecycle({ label, steps }: { label: string; steps: string[] }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Live figures computed from completed records; never placeholder numbers. */
+function ImpactSection() {
+  const { data } = useFoodSummary("platform");
+  if (!data) return null;
+  const units = Object.entries(data.quantity_by_unit);
+  return (
+    <section id="impact" className="scroll-mt-20 border-t bg-card/60">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <SectionHeading eyebrow="Impact so far" title="Measured from real pickups" intro="Every figure below is calculated from donations completed on EcoLoop." />
+        {data.completed_donations === 0 ? (
+          <p className="mt-8 text-muted-foreground">
+            No donations have been completed yet{data.open_donations > 0 ? `, but ${data.open_donations} ${data.open_donations === 1 ? "is" : "are"} open right now` : ""}. Figures appear here as soon as they are.
+          </p>
+        ) : (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Donations completed" value={data.completed_donations.toLocaleString()} />
+            <Stat label="Estimated meals" value={data.estimated_meals.toLocaleString()} note={data.estimated_meals_note} />
+            <Stat label="Food redistributed" value={units.map(([u, q]) => `${q.toLocaleString()} ${u}`).join(" · ")} />
+            <Stat label="NGOs taking part" value={data.participating_ngos.toLocaleString()} />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -208,6 +236,8 @@ export function LandingPage() {
           />
         </div>
       </section>
+
+      <ImpactSection />
 
       {/* How it works */}
       <section id="how-it-works" className="scroll-mt-20 border-t bg-forest-950 text-forest-50">

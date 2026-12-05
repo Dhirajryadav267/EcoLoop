@@ -19,6 +19,11 @@ import {
 } from "@/pages/auth/PasswordPages";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { LandingPage } from "@/pages/LandingPage";
+import { DiscoverPage } from "@/pages/food/DiscoverPage";
+import { DonationDetailPage } from "@/pages/food/DonationDetailPage";
+import { DonationEditorPage } from "@/pages/food/DonationEditorPage";
+import { MyDonationsPage } from "@/pages/food/MyDonationsPage";
+import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
 
@@ -39,6 +44,13 @@ export function AppRoutes() {
         <Route path="onboarding" element={<RequireAuth allowPending="onboarding"><OnboardingPage /></RequireAuth>} />
         <Route path="dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
         <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+        <Route path="food/donations" element={<RequireAuth role="food_donor"><MyDonationsPage /></RequireAuth>} />
+        <Route path="food/donations/new" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />
+        <Route path="food/donations/:id/edit" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />
+        <Route path="food/donations/:id" element={<RequireAuth><DonationDetailPage /></RequireAuth>} />
+        <Route path="food/discover" element={<RequireAuth role="ngo"><DiscoverPage /></RequireAuth>} />
+        <Route path="food/requests" element={<RequireAuth role="ngo"><NgoRequestsPage /></RequireAuth>} />
+        <Route path="pickups" element={<RequireAuth><MyPickupsPage /></RequireAuth>} />
         <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
 
         <Route path="*" element={<NotFoundPage />} />

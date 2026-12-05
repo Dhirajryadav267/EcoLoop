@@ -40,6 +40,35 @@ Supabase publishes the `public` schema through its Data API, and the publishable
 
 Accepted categories are stored as lists of slugs validated against `app/models/catalog.py`. When the admin-managed category tables arrive (Phases 3–4), the same slugs become their keys.
 
+## Implemented (migration `0005`)
+
+| Table | Purpose |
+|---|---|
+| `stored_files` | Upload registry: owner, purpose, server-generated storage key, detected type, size, dimensions, status (pending/ready/rejected) |
+| `food_categories` | Admin-manageable categories; seeded with 8 reference rows |
+| `food_donations` | Listings; `CHECK`s enforce positive quantity, deadline after preparation, safe-until ≥ deadline, valid enums |
+| `food_requests` | NGO requests; unique per (donation, NGO) |
+| `food_pickups` | Collector and timestamps for an accepted donation (one per donation) |
+| `impact_records` | One row per completed donation/collection; the source of all analytics |
+
+### Food donation transitions
+
+| From | To | Who |
+|---|---|---|
+| draft | available | donor (deadline ≥ 15 min away) |
+| available | requested | verified NGO (first request) |
+| requested | accepted | donor accepts one request (row lock; others → rejected) |
+| requested | available | last pending request declined/withdrawn |
+| accepted | pickup_assigned | accepted NGO assigns its team or a nearby volunteer |
+| pickup_assigned | accepted | assignee hands it back |
+| pickup_assigned | picked_up | assignee, accepted NGO, or donor |
+| picked_up | delivered | assignee or accepted NGO |
+| delivered | completed | accepted NGO (impact record written) |
+| accepted / pickup_assigned | available | accepted NGO withdraws (before deadline) |
+| draft … pickup_assigned | cancelled | donor |
+| any non-final | rejected | admin (reason required) |
+| available … pickup_assigned | expired | automatically after the pickup deadline |
+
 ## Full planned schema
 
 Tables are added in the phase that first needs them, each with its own migration.
@@ -75,7 +104,7 @@ erDiagram
 | Phase | Tables |
 |---|---|
 | 1 | users, user_roles, profiles, oauth_accounts, refresh_tokens, system_settings, audit_logs |
-| 3 | organization_documents, food_categories, food_donations, food_requests, food_pickups, impact_records |
+| 3 | food_categories, food_donations, food_requests, food_pickups, impact_records, stored_files (organization_documents later) |
 | 4 | ewaste_categories, ewaste_items, ewaste_requests, recycling_partners, ewaste_pickups |
 | 5 | ai_prediction_logs |
 | 6 | notifications |

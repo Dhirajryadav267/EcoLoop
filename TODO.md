@@ -34,14 +34,21 @@
 - [x] Accounts from the old roles-only setup are re-onboarded once (migration 0004)
 - [ ] Let users add roles after onboarding
 
-## Phase 3 — Food rescue
-- [ ] Organization verification documents (Supabase Storage, private)
-- [ ] Storage abstraction + upload validation (type, size, dimensions)
-- [ ] Donation CRUD and validation, lifecycle state machine, expiry
-- [ ] NGO discovery (filters, distance), requests, duplicate/over-claim prevention
-- [ ] Deterministic weighted matching with explanations
-- [ ] Pickup assignment and tracking; history; dashboards
-- [ ] Demonstration seed script + reset command
+## Phase 3 — Food rescue ✅
+- [x] Uploads: signed direct-to-Supabase uploads, server-side verification (magic bytes, decode, size, dimensions), private bucket, signed view links
+- [x] Food categories table (seeded reference data, admin-manageable)
+- [x] Donations: all brief fields, backend validation (deadline vs preparation vs safe-until, no future prep times, 15-min publish lead)
+- [x] Lifecycle state machine with role checks; lazy expiry; donor cancel; admin removal
+- [x] Verified-NGO discovery (radius, category, diet, quantity, deadline, sort) with list + map; approximate location until accepted
+- [x] Requests: duplicate prevention, category check, row-locked acceptance (no double claims), auto-decline others, withdraw
+- [x] Pickups: NGO team or nearby volunteer; hand back; picked up → delivered → completed
+- [x] Deterministic NGO matching with configurable weights (`system_settings.food_matching_weights`) and reasons
+- [x] Analytics from impact records; meal estimate only for plates/portions (labelled)
+- [x] Pages: my donations, editor, detail (role-aware), discover, NGO requests, my pickups; landing-page impact; dashboard tools
+- [x] Tests: 104 backend, 17 frontend
+- [ ] Partial claims (split one donation across several NGOs)
+- [ ] Organization verification document uploads (upload plumbing exists: purpose `org_document`)
+- [ ] Demonstration seed script (planned with Phase 4 so it covers both modules)
 
 ## Phase 4 — E-waste
 - [ ] Categories, requests, items; confirmation of the AI-suggested vs user-selected category

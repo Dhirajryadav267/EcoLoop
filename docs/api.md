@@ -64,6 +64,33 @@
 
 A session response is `{access_token, token_type, expires_in, user}` and also sets the `ecoloop_refresh` cookie. See [authentication.md](authentication.md).
 
+### Food rescue & uploads (Phase 3)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/uploads` | signed in | `{purpose, content_type, size_bytes}` → signed upload URL (PUT the file there) |
+| POST | `/uploads/{id}/complete` | owner | Server verifies the stored bytes; returns `ready` or 422 |
+| GET | `/food/categories` | — | Active food categories |
+| POST | `/food/donations` | food donor | Create (optionally `publish: true`) |
+| GET | `/food/donations/mine` | food donor | Own donations |
+| GET | `/food/donations/{id}` | involved users | Role-aware view (exact address only for donor, accepted NGO, collector, admin) |
+| PUT | `/food/donations/{id}` | donor | Edit while draft/available |
+| POST | `/food/donations/{id}/publish` · `/cancel` | donor | |
+| GET | `/food/donations/{id}/matches` | donor | Ranked verified NGOs with reasons |
+| GET | `/food/discover` | verified NGO | Filters: `radius_km, category, diet, min_quantity, deadline_within_hours, sort` |
+| POST | `/food/donations/{id}/requests` | verified NGO | Request a donation |
+| GET | `/food/requests/mine` · `/food/ngo/donations` | NGO | Own requests / requested donations |
+| POST | `/food/requests/{id}/accept` · `/reject` | donor | Accepting declines all other pending requests |
+| POST | `/food/requests/{id}/withdraw` | NGO | Before pickup |
+| GET | `/food/donations/{id}/volunteers` | accepted NGO | Volunteers covering the pickup point |
+| POST | `/food/donations/{id}/pickup` | accepted NGO | `{assignee_user_id}` (null = NGO's own team) |
+| POST | `/food/donations/{id}/pickup/decline` | assignee | Hand the pickup back |
+| POST | `/food/donations/{id}/picked-up` · `/delivered` | assignee / NGO (donor may confirm pickup) | |
+| POST | `/food/donations/{id}/complete` | accepted NGO | Writes the impact record |
+| GET | `/food/pickups/mine` | collector | Assigned pickups |
+| GET | `/analytics/food/summary` · `/food/impact/mine` | — / signed in | Figures from impact records |
+| POST | `/admin/food/donations/{id}/remove` | admin | Remove a listing (reason required) |
+
 ## Planned endpoint groups
 
-`/food` (3), `/ewaste` (4), `/recyclers` (4), `/pickups` (3–4), `/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).
+`/ewaste` (4), `/recyclers` (4), `/pickups` (4), `/ai` (5), `/notifications` (6), `/analytics` (7), `/admin` (7).

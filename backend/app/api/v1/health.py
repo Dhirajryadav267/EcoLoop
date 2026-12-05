@@ -9,6 +9,7 @@ from app import __version__
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.db.session import get_engine
+from app.services import storage
 from app.schemas.health import (
     ComponentHealth,
     LivenessResponse,
@@ -30,6 +31,19 @@ def _check_database() -> ComponentHealth:
     except Exception:  # noqa: BLE001 - any driver error means "not ready"
         logger.exception("Database health check failed")
         return ComponentHealth(status="unavailable", detail="Database is not reachable.")
+
+
+def _check_storage(settings: Settings) -> ComponentHealth:
+    """Really reach the bucket, so misconfigured keys show up on /status."""
+    if not settings.storage_configured:
+        return ComponentHealth(status="not_configured", detail="Supabase Storage is not configured, so photo and document uploads are off.")
+    try:
+        info = storage.bucket_info()
+    except AppError as exc:
+        return ComponentHealth(status="unavailable", detail=exc.message)
+    if info.public:
+        return ComponentHealth(status="unavailable", detail="The storage bucket is public; make it private in Supabase.")
+    return ComponentHealth(status="ok")
 
 
 def _configured(flag: bool, missing_hint: str) -> ComponentHealth:
@@ -78,10 +92,7 @@ def services(settings: Settings = Depends(get_settings)) -> ServicesResponse:
         else ComponentHealth(status="unavailable", detail=" ".join(problems)),
         database=_check_database(),
         database_backend=backend,
-        storage=_configured(
-            settings.storage_configured,
-            "Supabase Storage is not configured, so photo and document uploads are off.",
-        ),
+        storage=_check_storage(settings),
         google_oauth=_configured(
             settings.google_oauth_configured,
             "Google Sign-In is off. Email and password sign-in is unaffected.",

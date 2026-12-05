@@ -34,8 +34,8 @@ Development is phased. See **[TODO.md](TODO.md)** for the checklist.
 |---|---|---|
 | 1 | Architecture, project foundation, health endpoints, deployment | **Done** |
 | 2 | Authentication (email + Google), roles, profiles | **Done** |
-| 3 | Food rescue | Next |
-| 4 | E-waste | Planned |
+| 3 | Food rescue | **Done** |
+| 4 | E-waste | Next |
 | 5 | AI integration | Planned |
 | 6 | Maps & notifications | Planned |
 | 7 | Administration & analytics | Planned |

@@ -29,7 +29,7 @@ def test_services_reports_optional_integrations_off(client: TestClient) -> None:
         assert body[key]["status"] == "not_configured", key
 
 
-def test_services_never_leaks_secret_values() -> None:
+def test_services_never_leaks_secret_values(fake_storage) -> None:  # type: ignore[no-untyped-def]
     secret = "nvapi-THIS-MUST-NOT-APPEAR"
     settings = Settings(
         ENVIRONMENT="test",

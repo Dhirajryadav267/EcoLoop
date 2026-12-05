@@ -53,8 +53,23 @@ def _schema() -> Iterator[None]:
     engine = get_engine()
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    _seed_reference_data(engine)
     yield
     Base.metadata.drop_all(engine)
+
+
+REFERENCE_TABLES = {"food_categories"}  # seeded by migrations; kept between tests
+
+
+def _seed_reference_data(engine) -> None:  # type: ignore[no-untyped-def]
+    from app.models.catalog import LABELS
+    from app.models.food import FoodCategoryRow
+
+    with engine.begin() as conn:
+        conn.execute(FoodCategoryRow.__table__.insert(), [
+            {"slug": slug, "label": label, "is_active": True, "sort_order": i}
+            for i, (slug, label) in enumerate(LABELS["food_categories"].items())
+        ])
 
 
 @pytest.fixture(autouse=True)
@@ -64,7 +79,8 @@ def _clean_tables() -> Iterator[None]:
     engine = get_engine()
     with engine.begin() as conn:
         for table in reversed(Base.metadata.sorted_tables):
-            conn.execute(table.delete())
+            if table.name not in REFERENCE_TABLES:
+                conn.execute(table.delete())
 
 
 @pytest.fixture
@@ -79,3 +95,44 @@ def db():  # type: ignore[no-untyped-def]
 def client() -> Iterator[TestClient]:
     with TestClient(create_app(get_settings())) as c:
         yield c
+
+
+class FakeStorage:
+    """In-memory stand-in for Supabase Storage."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.deleted: list[str] = []
+        self.public = False
+
+    def create_signed_upload_url(self, key: str) -> str:
+        return f"https://storage.test/upload/{key}?token=t"
+
+    def put(self, key: str, data: bytes) -> None:
+        self.objects[key] = data
+
+    def download(self, key: str, max_bytes: int):  # type: ignore[no-untyped-def]
+        return self.objects.get(key)
+
+    def delete(self, keys: list[str]) -> None:
+        for k in keys:
+            self.objects.pop(k, None)
+            self.deleted.append(k)
+
+    def signed_download_url(self, key: str, expires_in: int = 3600) -> str:
+        return f"https://storage.test/view/{key}"
+
+    def bucket_info(self):  # type: ignore[no-untyped-def]
+        from app.services.storage import BucketInfo
+
+        return BucketInfo(public=self.public, file_size_limit=5242880, allowed_mime_types=None)
+
+
+@pytest.fixture
+def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeStorage:
+    from app.services import storage
+
+    fake = FakeStorage()
+    for name in ("create_signed_upload_url", "download", "delete", "signed_download_url", "bucket_info"):
+        monkeypatch.setattr(storage, name, getattr(fake, name))
+    return fake
