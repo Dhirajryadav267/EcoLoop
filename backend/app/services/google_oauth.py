@@ -73,6 +73,14 @@ def _client() -> OAuth2Client:
     )
 
 
+GOOGLE_OWNED_DOMAINS = {"gmail.com", "googlemail.com"}
+
+
+def is_google_owned_address(email: str) -> bool:
+    """Addresses whose domain Google itself owns (never transferable)."""
+    return email.rsplit("@", 1)[-1].lower() in GOOGLE_OWNED_DOMAINS
+
+
 def safe_next(path: str | None) -> str:
     """Only allow same-site relative paths as post-login destinations."""
     if path and path.startswith("/") and not path.startswith("//") and "\\" not in path:
@@ -154,11 +162,16 @@ def sign_in(db: Session, claims: dict[str, Any], client: Client) -> IssuedSessio
     if user is not None:
         if not user.is_active:
             raise GoogleSignInError("account_disabled")
+        is_admin = Role.ADMIN in user.role_set
         # Never hand a privileged account to whoever controls a Google account
-        # with the same address (domains can change hands).
-        if Role.ADMIN in user.role_set:
+        # with the same address: custom domains can change hands. Gmail is the
+        # exception: Google owns the domain and addresses are never reissued,
+        # so a verified Gmail identity proves control of the mailbox.
+        if is_admin and not is_google_owned_address(email):
             raise GoogleSignInError("google_admin_blocked")
-        if not user.email_verified and user.password_hash:
+        # Admin accounts are created by a trusted workflow, so their password is
+        # kept; for anyone else an unverified password may be a squatter's.
+        if not is_admin and not user.email_verified and user.password_hash:
             # The existing password was set without proving the mailbox; the
             # verified Google owner wins and that password is discarded.
             user.password_hash = None

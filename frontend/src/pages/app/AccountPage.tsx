@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { AddRolesCard } from "@/features/onboarding/AddRolesCard";
 import { VerificationBadge } from "@/features/onboarding/VerificationBadge";
 import {
   EMPTY_LOCATION,
@@ -286,6 +287,7 @@ export function AccountPage() {
         <OrganizationCard key={org.id} org={org} onSaved={reload} />
       ))}
       {user.roles.includes("volunteer") && <VolunteerCard user={user} onSaved={setUser} />}
+      <AddRolesCard user={user} onSaved={setUser} />
 
       <Card>
         <CardHeader>

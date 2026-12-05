@@ -71,7 +71,7 @@ describe("login page", () => {
   it("explains Google sign-in errors passed back in the URL", async () => {
     mockProviders();
     renderRoute("/login?error=google_admin_blocked");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Administrator accounts must sign in with their email and password.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("administrator accounts on this email domain sign in with their email and password");
   });
 
   it("offers Google only when the server has it configured", async () => {

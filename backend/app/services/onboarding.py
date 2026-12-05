@@ -15,6 +15,7 @@ from app.models.identity import Profile, User, UserRole
 from app.models.organization import Organization, VolunteerProfile
 from app.schemas.onboarding import (
     LocationIn,
+    AddRolesRequest,
     OnboardingRequest,
     OrganizationBase,
     OrganizationUpdate,
@@ -52,6 +53,68 @@ def _new_org(kind: OrganizationKind, details: OrganizationBase, fallback: Locati
     return org
 
 
+def _existing_org(user: User, kind: OrganizationKind) -> Organization | None:
+    return next((o for o in user.organizations if o.kind == kind.value), None)
+
+
+def _apply_role_details(db: Session, user: User, roles: list[Role], body: object, location: LocationIn) -> list[Organization]:
+    """Create organizations / volunteer details for the given roles and grant
+    the roles. Shared by onboarding and adding roles later. Returns new orgs."""
+    created: list[Organization] = []
+    ngo, recycler, donor, volunteer = (getattr(body, f) for f in ("ngo", "recycler", "food_donor", "volunteer"))
+    if Role.NGO in roles and _existing_org(user, OrganizationKind.NGO) is None:
+        if ngo is None:
+            raise AppError(422, "details_required", "Enter your NGO details.")
+        created.append(_new_org(OrganizationKind.NGO, ngo, location, service_radius_km=ngo.service_radius_km,
+                                daily_meal_capacity=ngo.daily_meal_capacity,
+                                accepted_food_categories=[c.value for c in ngo.accepted_food_categories]))
+    if Role.RECYCLER in roles and _existing_org(user, OrganizationKind.RECYCLER) is None:
+        if recycler is None:
+            raise AppError(422, "details_required", "Enter your recycler details.")
+        created.append(_new_org(OrganizationKind.RECYCLER, recycler, location, service_radius_km=recycler.service_radius_km,
+                                monthly_capacity_kg=recycler.monthly_capacity_kg,
+                                accepted_ewaste_categories=[c.value for c in recycler.accepted_ewaste_categories]))
+    if Role.FOOD_DONOR in roles and donor is not None and donor.business and _existing_org(user, OrganizationKind.FOOD_BUSINESS) is None:
+        created.append(_new_org(OrganizationKind.FOOD_BUSINESS, donor.business, location, business_type=donor.donor_type.value))
+    if Role.VOLUNTEER in roles:
+        if volunteer is not None:
+            _set_volunteer(user, volunteer)
+        elif user.volunteer_profile is None:
+            raise AppError(422, "details_required", "Enter your volunteer details.")
+    for org in created:
+        user.organizations.append(org)
+    for role in roles:
+        if role not in user.role_set:
+            user.roles.append(UserRole(role=role.value))
+    return created
+
+
+def _announce_pending(db: Session, orgs: list[Organization]) -> None:
+    for org in orgs:
+        if org.verification_status == VerificationStatus.PENDING.value:
+            kind = {"ngo": "NGO", "recycler": "recycler", "food_business": "food business"}[org.kind]
+            notify(db, admin_ids(db), "admin.verification_needed", f"New {kind} to verify: {org.name}",
+                   f"{org.city}. Registration: {org.registration_number or 'not given'}.", "/admin/verifications")
+
+
+def add_roles(db: Session, user: User, body: AddRolesRequest, client: Client) -> User:
+    """Add self-service roles after onboarding, with the details each needs."""
+    p = user.profile
+    if p is None or p.latitude is None or p.longitude is None or not p.address_line or not p.city or not p.country:
+        raise AppError(422, "location_required", "Add your location in Account first.")
+    new_roles = [r for r in body.roles if r not in user.role_set]
+    if not new_roles:
+        raise AppError(409, "already_has_roles", "You already have these roles.")
+    location = LocationIn(address_line=p.address_line, city=p.city, region=p.region, postal_code=p.postal_code,
+                          country=p.country, latitude=p.latitude, longitude=p.longitude)
+    created = _apply_role_details(db, user, new_roles, body, location)
+    _announce_pending(db, created)
+    audit.record(db, "auth.roles_added", actor_id=user.id, entity_type="user", entity_id=user.id,
+                 details={"roles": [r.value for r in new_roles]}, ip=client.ip)
+    db.commit()
+    return load_user(db, user.id)  # type: ignore[return-value]
+
+
 def complete_onboarding(db: Session, user: User, body: OnboardingRequest, client: Client) -> User:
     if user.onboarding_completed:
         raise AppError(409, "already_onboarded", "Your account is already set up.")
@@ -71,37 +134,9 @@ def complete_onboarding(db: Session, user: User, body: OnboardingRequest, client
     profile.phone = body.phone
     _apply_location(profile, body.location)
 
-    if body.ngo:
-        user.organizations.append(_new_org(
-            OrganizationKind.NGO, body.ngo, body.location,
-            service_radius_km=body.ngo.service_radius_km,
-            daily_meal_capacity=body.ngo.daily_meal_capacity,
-            accepted_food_categories=[c.value for c in body.ngo.accepted_food_categories],
-        ))
-    if body.recycler:
-        user.organizations.append(_new_org(
-            OrganizationKind.RECYCLER, body.recycler, body.location,
-            service_radius_km=body.recycler.service_radius_km,
-            monthly_capacity_kg=body.recycler.monthly_capacity_kg,
-            accepted_ewaste_categories=[c.value for c in body.recycler.accepted_ewaste_categories],
-        ))
-    if body.food_donor and body.food_donor.business:
-        user.organizations.append(_new_org(
-            OrganizationKind.FOOD_BUSINESS, body.food_donor.business, body.location,
-            business_type=body.food_donor.donor_type.value,
-        ))
-    if body.volunteer:
-        _set_volunteer(user, body.volunteer)
-
-    for role in body.roles:
-        if role not in user.role_set:
-            user.roles.append(UserRole(role=role.value))
+    _apply_role_details(db, user, body.roles, body, body.location)
     user.onboarding_completed = True
-    for org in user.organizations:
-        if org.verification_status == VerificationStatus.PENDING.value:
-            kind = {"ngo": "NGO", "recycler": "recycler", "food_business": "food business"}[org.kind]
-            notify(db, admin_ids(db), "admin.verification_needed", f"New {kind} to verify: {org.name}",
-                   f"{org.city}. Registration: {org.registration_number or 'not given'}.", "/admin/verifications")
+    _announce_pending(db, user.organizations)
     audit.record(db, "auth.onboarding_completed", actor_id=user.id, entity_type="user", entity_id=user.id,
                  details={"roles": [r.value for r in body.roles], "password_set": bool(body.password)},
                  ip=client.ip)

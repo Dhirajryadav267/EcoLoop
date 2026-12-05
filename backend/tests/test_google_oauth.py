@@ -112,6 +112,19 @@ def test_google_cannot_take_over_admin_account(google: dict, db) -> None:  # typ
         assert _callback(c, _start(c, google)).headers["location"] == "/login?error=google_admin_blocked"
 
 
+def test_gmail_admin_can_link_google_and_keeps_password(google: dict, db) -> None:  # type: ignore[no-untyped-def]
+    google["profile"] = {**google["profile"], "email": "Owner.Admin@gmail.com"}
+    auth_service.ensure_admin(db, "owner.admin@gmail.com", "temporary-pass-1")
+    with TestClient(create_app(get_settings())) as c:
+        assert _callback(c, _start(c, google)).headers["location"].startswith("/auth/callback")
+        me = c.post("/api/v1/auth/refresh").json()["user"]
+        assert "admin" in me["roles"] and me["google_linked"] and me["has_password"]
+        c.cookies.clear()
+        # Password sign-in still works too.
+        login = c.post("/api/v1/auth/login", json={"email": "owner.admin@gmail.com", "password": "temporary-pass-1"})
+        assert login.status_code == 200
+
+
 def test_unverified_password_account_is_secured_on_google_link(google: dict) -> None:
     with TestClient(create_app(get_settings())) as c:
         # Someone registered this address with a password, never proving the mailbox.

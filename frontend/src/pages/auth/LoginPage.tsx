@@ -18,7 +18,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_exchange: "We couldn't reach Google. Please try again.",
   google_token: "Google sign-in couldn't be verified. Please try again.",
   google_email_unverified: "Your Google account's email address isn't verified.",
-  google_admin_blocked: "Administrator accounts must sign in with their email and password.",
+  google_admin_blocked: "For security, administrator accounts on this email domain sign in with their email and password.",
   google_unavailable: "Google sign-in isn't available right now. Use your email and password.",
   account_disabled: "This account has been disabled.",
   rate_limited: "Too many attempts. Please wait a few minutes and try again.",

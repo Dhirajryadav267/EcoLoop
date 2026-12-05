@@ -151,6 +151,25 @@ class OnboardingRequest(BaseModel):
         return self
 
 
+class AddRolesRequest(BaseModel):
+    """Roles to add after onboarding. Details are needed only for roles that
+    don't already have them (e.g. an NGO role removed and re-added keeps its
+    organization). Organization locations default to the profile location."""
+
+    roles: list[Role] = Field(min_length=1, max_length=5)
+    food_donor: FoodDonorDetails | None = None
+    ngo: NgoDetails | None = None
+    recycler: RecyclerDetails | None = None
+    volunteer: VolunteerDetails | None = None
+
+    @field_validator("roles")
+    @classmethod
+    def _roles(cls, v: list[Role]) -> list[Role]:
+        if not set(v) <= Role.self_assignable():
+            raise ValueError("You can't choose that role.")
+        return sorted(set(v))
+
+
 # --- Updates after onboarding -------------------------------------------------------
 class OrganizationUpdate(BaseModel):
     """Partial update by the owner. Changing the name or registration number of

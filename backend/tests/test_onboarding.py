@@ -227,3 +227,41 @@ def test_geocoding_parses_and_caches(monkeypatch: pytest.MonkeyPatch) -> None:
             assert again.status_code == 200 and len(calls) == 1
     finally:
         get_settings.cache_clear()
+
+
+# --- Adding roles later -------------------------------------------------------------------
+def test_add_role_with_details_after_onboarding(client: TestClient, db) -> None:  # type: ignore[no-untyped-def]
+    from app.services import auth as auth_service
+
+    headers, _ = onboard(client, ["citizen"])
+    res = client.post("/api/v1/auth/roles", headers=headers, json={"roles": ["volunteer", "ngo"], "volunteer": VOLUNTEER, "ngo": NGO})
+    assert res.status_code == 200, res.text
+    me = res.json()
+    assert me["roles"] == ["citizen", "ngo", "volunteer"]
+    org = next(o for o in me["organizations"] if o["kind"] == "ngo")
+    assert org["verification_status"] == "pending" and org["location"]["city"] == "Pune"  # defaults to profile location
+    assert me["volunteer"]["vehicle_type"] == "two_wheeler"
+
+
+def test_add_role_requires_its_details(client: TestClient) -> None:
+    headers, _ = onboard(client, ["citizen"])
+    res = client.post("/api/v1/auth/roles", headers=headers, json={"roles": ["recycler"]})
+    assert res.status_code == 422 and res.json()["error"]["code"] == "details_required"
+
+
+def test_cannot_self_add_admin_or_existing_role(client: TestClient) -> None:
+    headers, _ = onboard(client, ["citizen"])
+    assert client.post("/api/v1/auth/roles", headers=headers, json={"roles": ["admin"]}).status_code == 422
+    assert client.post("/api/v1/auth/roles", headers=headers, json={"roles": ["citizen"]}).json()["error"]["code"] == "already_has_roles"
+
+
+def test_readding_a_removed_partner_role_reuses_its_organization(client: TestClient, db) -> None:  # type: ignore[no-untyped-def]
+    from sqlalchemy import delete
+
+    from app.models.identity import UserRole
+
+    headers, res = onboard(client, ["ngo"])
+    db.execute(delete(UserRole).where(UserRole.role == "ngo"))
+    db.commit()
+    again = client.post("/api/v1/auth/roles", headers=headers, json={"roles": ["ngo"]})
+    assert again.status_code == 200 and len(again.json()["organizations"]) == 1

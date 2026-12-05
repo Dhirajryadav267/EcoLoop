@@ -25,7 +25,7 @@ from app.schemas.auth import (
     SessionResponse,
 )
 from app.services import auth as auth_service
-from app.schemas.onboarding import OnboardingRequest
+from app.schemas.onboarding import AddRolesRequest, OnboardingRequest
 from app.services import audit, google_oauth, rate_limit
 from app.services import onboarding as onboarding_service
 from app.services.auth import Client, IssuedSession
@@ -131,6 +131,16 @@ def onboarding(
     client: Client = Depends(get_client),
 ) -> MeResponse:
     return auth_service.to_me(onboarding_service.complete_onboarding(db, user, body, client))
+
+
+@router.post("/roles", response_model=MeResponse, summary="Add roles after onboarding (with their details)")
+def add_roles(
+    body: AddRolesRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    client: Client = Depends(get_client),
+) -> MeResponse:
+    if not user.onboarding_completed:
+        raise AppError(409, "onboarding_required", "Finish setting up your account first.")
+    return auth_service.to_me(onboarding_service.add_roles(db, user, body, client))
 
 
 @router.post("/password/change", response_model=MessageResponse)

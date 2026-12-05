@@ -8,6 +8,14 @@ import type { Me } from "@/types/auth";
 
 import { renderRoute } from "./render";
 
+// Charts are irrelevant here and Recharts is slow to import in jsdom.
+vi.mock("recharts", () => {
+  const Pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
+  const Nothing = () => null;
+  return { ResponsiveContainer: Pass, LineChart: Pass, BarChart: Pass, Line: Nothing, Bar: Nothing, XAxis: Nothing,
+           YAxis: Nothing, CartesianGrid: Nothing, Tooltip: Nothing, Legend: Nothing };
+});
+
 const ADMIN: Me = {
   id: "a1", email: "admin@example.org", email_verified: true, roles: ["admin"], onboarding_completed: true,
   must_change_password: false, has_password: true, google_linked: false, created_at: "2026-12-05T00:00:00Z",
