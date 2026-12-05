@@ -1,16 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { ScrollToHash } from "@/app/ScrollToHash";
 import { AuthProvider } from "@/features/auth/AuthProvider";
-import { RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
+import { FullPageSpinner, RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
 import { PublicLayout } from "@/layouts/PublicLayout";
-import { AccountPage } from "@/pages/app/AccountPage";
-import { AdminPage } from "@/pages/app/AdminPage";
-import { AdminVerificationsPage } from "@/pages/app/AdminVerificationsPage";
 import { DashboardPage } from "@/pages/app/DashboardPage";
-import { OnboardingPage } from "@/pages/app/OnboardingPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import {
   AuthCallbackPage,
@@ -22,18 +18,27 @@ import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage";
 import { NotificationsPage } from "@/features/notifications/Notifications";
 import { LandingPage } from "@/pages/LandingPage";
-import { DiscoverPage } from "@/pages/food/DiscoverPage";
-import { DonationDetailPage } from "@/pages/food/DonationDetailPage";
-import { DonationEditorPage } from "@/pages/food/DonationEditorPage";
 import { MyDonationsPage } from "@/pages/food/MyDonationsPage";
 import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
-import { EwasteRequestDetailPage, MyEwasteRequestsPage, RecyclerRequestsPage } from "@/pages/ewaste/EwasteRequestPages";
-import { NewEwasteRequestPage } from "@/pages/ewaste/NewEwasteRequestPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
 
+// Heavier pages (maps, charts, long forms) load on demand.
+const AccountPage = lazy(() => import("@/pages/app/AccountPage").then((m) => ({ default: m.AccountPage })));
+const AdminPage = lazy(() => import("@/pages/app/AdminPage").then((m) => ({ default: m.AdminPage })));
+const AdminVerificationsPage = lazy(() => import("@/pages/app/AdminVerificationsPage").then((m) => ({ default: m.AdminVerificationsPage })));
+const OnboardingPage = lazy(() => import("@/pages/app/OnboardingPage").then((m) => ({ default: m.OnboardingPage })));
+const DiscoverPage = lazy(() => import("@/pages/food/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
+const DonationDetailPage = lazy(() => import("@/pages/food/DonationDetailPage").then((m) => ({ default: m.DonationDetailPage })));
+const DonationEditorPage = lazy(() => import("@/pages/food/DonationEditorPage").then((m) => ({ default: m.DonationEditorPage })));
+const NewEwasteRequestPage = lazy(() => import("@/pages/ewaste/NewEwasteRequestPage").then((m) => ({ default: m.NewEwasteRequestPage })));
+const EwasteRequestDetailPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.EwasteRequestDetailPage })));
+const MyEwasteRequestsPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.MyEwasteRequestsPage })));
+const RecyclerRequestsPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.RecyclerRequestsPage })));
+
 export function AppRoutes() {
   return (
+    <Suspense fallback={<FullPageSpinner />}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<LandingPage />} />
@@ -68,6 +73,7 @@ export function AppRoutes() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }
 

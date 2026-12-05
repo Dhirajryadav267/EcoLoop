@@ -81,9 +81,7 @@ Accepted categories are stored as lists of slugs validated against `app/models/c
 
 Recycler details are stored in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
 
-## Full planned schema
-
-Tables are added in the phase that first needs them, each with its own migration.
+## Entity-relationship overview (as built)
 
 ```mermaid
 erDiagram
@@ -91,35 +89,35 @@ erDiagram
   users ||--o| profiles : has
   users ||--o{ oauth_accounts : links
   users ||--o{ refresh_tokens : sessions
-  users ||--o{ organizations : "owns/manages"
-  organizations ||--o{ organization_documents : "verification docs"
-  organizations ||--o| recycling_partners : "recycler details"
-  food_categories ||--o{ food_donations : categorizes
+  users ||--o{ password_reset_tokens : resets
+  users ||--o{ email_verification_tokens : confirms
+  users ||--o{ organizations : owns
+  users ||--o| volunteer_profiles : "volunteer details"
+  users ||--o{ stored_files : uploads
+  users ||--o{ notifications : receives
   users ||--o{ food_donations : donates
+  organizations ||--o{ food_donations : "food business (optional)"
+  food_categories ||--o{ food_donations : categorizes
   food_donations ||--o{ food_requests : receives
   organizations ||--o{ food_requests : "NGO requests"
-  food_requests ||--o| food_pickups : "fulfilled by"
-  users ||--o{ food_pickups : "volunteer"
+  food_donations ||--o| food_pickups : "collected via"
+  users ||--o{ food_pickups : "assignee"
+  stored_files ||--o{ food_donations : photo
   users ||--o{ ewaste_requests : submits
+  organizations ||--o{ ewaste_requests : "recycler"
   ewaste_requests ||--o{ ewaste_items : contains
-  ewaste_categories ||--o{ ewaste_items : categorizes
-  recycling_partners ||--o{ ewaste_requests : "assigned"
-  ewaste_requests ||--o| ewaste_pickups : "collected by"
-  ewaste_items ||--o{ ai_prediction_logs : "predictions"
-  users ||--o{ notifications : receives
-  users ||--o{ reviews : writes
-  food_donations ||--o{ impact_records : "produces"
-  ewaste_requests ||--o{ impact_records : "produces"
-  users ||--o{ audit_logs : "actor"
+  ewaste_categories ||--o{ ewaste_items : "confirmed category"
+  ai_prediction_logs ||--o{ ewaste_items : "suggestion"
+  stored_files ||--o{ ewaste_items : photo
+  ewaste_requests ||--o| ewaste_pickups : "collected via"
+  food_donations ||--o| impact_records : "on completion"
+  ewaste_requests ||--o| impact_records : "on completion"
+  users ||--o{ audit_logs : actor
 ```
 
-| Phase | Tables |
-|---|---|
-| 1 | users, user_roles, profiles, oauth_accounts, refresh_tokens, system_settings, audit_logs |
-| 3 | food_categories, food_donations, food_requests, food_pickups, impact_records, stored_files (organization_documents later) |
-| 4 | ewaste_categories, ewaste_items, ewaste_requests, ewaste_pickups, ai_prediction_logs |
-| 6 | notifications |
-| 7 | reviews |
+Supporting tables without relationships shown: `system_settings` (matching weights), `rate_limits`, `geocode_cache`.
+
+**Not built (backlog):** `organization_documents` (verification uploads) and `reviews`. Recycler details live in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
 
 ## Workflow states
 

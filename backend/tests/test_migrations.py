@@ -66,3 +66,19 @@ def test_0004_reopens_onboarding_only_for_incomplete_non_admin_accounts(tmp_path
         flags = dict(conn.execute(text("SELECT email, onboarding_completed FROM users")).all())
     assert flags == {"bare@example.org": 0, "complete@example.org": 1, "admin@example.org": 1}
     engine.dispose()
+
+
+def test_every_table_has_row_level_security_enabled() -> None:
+    """Supabase exposes the public schema through its Data API; every table
+    must enable RLS in some migration (see migration 0002)."""
+    import re
+
+    text = "\n".join(p.read_text(encoding="utf-8") for p in (BACKEND_DIR / "alembic" / "versions").glob("*.py"))
+    covered = set(re.findall(r'"([a-z_]+)"', "\n".join(
+        block for block in re.findall(r"(?:TABLES|NEW_TABLES)\s*=\s*\((.*?)\)", text, flags=re.S)
+    )))
+    for block in re.findall(r"for table in \((.*?)\):", text, flags=re.S):
+        covered |= set(re.findall(r'"([a-z_]+)"', block))
+    covered |= set(re.findall(r'ALTER TABLE public\."([a-z_]+)" ENABLE ROW LEVEL SECURITY', text))
+    missing = {t.name for t in Base.metadata.sorted_tables} - covered
+    assert missing == set(), f"Tables without RLS: {sorted(missing)}"

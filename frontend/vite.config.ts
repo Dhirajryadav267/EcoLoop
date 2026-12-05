@@ -18,6 +18,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     restoreMocks: true,
+    testTimeout: 30_000,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
   },

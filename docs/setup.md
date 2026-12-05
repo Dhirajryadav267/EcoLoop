@@ -59,8 +59,10 @@ On every push to `main`, the workflow in [.github/workflows/ci.yml](../.github/w
 | `FRONTEND_URL` | yes | Your site URL, e.g. `https://ecoloop.vercel.app` |
 | `LOG_FORMAT` | recommended | `json` |
 | `NOMINATIM_USER_AGENT` | for address lookup | e.g. `EcoLoop/0.1 (you@example.org)`. Nominatim's policy requires contact details. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | optional | Phase 2 (Google Sign-In) |
-| `NVIDIA_API_KEY` / `NVIDIA_MODEL` / `NVIDIA_VISION_MODEL` / `NVIDIA_BASE_URL` | optional | Phase 5 (AI assistance) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | optional | Google Sign-In; see [authentication.md](authentication.md#google-cloud-console-setup) |
+| `NVIDIA_API_KEY` (sensitive) / `NVIDIA_MODEL` / `NVIDIA_VISION_MODEL` | optional | AI assistance. Tested choices: `nvidia/nemotron-3.5-bolt-e4b` (text) and `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` (vision); see [ai-models.md](ai-models.md) |
+| `EWASTE_CONFIDENCE_THRESHOLD` | optional | Default `0.6`. Below it, users must pick the e-waste category themselves |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` (sensitive) / `SMTP_FROM` | recommended | Account emails only (confirmation, password reset). Gmail with an App password works |
 | `OSRM_URL` | optional | Routing server. Without it, maps show straight-line distance only. |
 
 `CORS_ORIGINS` isn't needed on Vercel because the site and API share one domain. Vercel sets `VERCEL=1` itself, which makes the API open one database connection per request so that Supabase's pooler can manage connections.
@@ -74,6 +76,16 @@ If `SECRET_KEY`, the database or Supabase Storage is missing or misconfigured, t
 - `https://<your-site>/api/docs` shows the interactive API documentation.
 
 If the status page reports the database unavailable, check that `DATABASE_URL` uses the transaction pooler and the correct password. Then confirm in the GitHub Actions run that migrations completed.
+
+## 5. Workflows (GitHub → Actions)
+
+| Workflow | When it runs | Secrets it uses (environment `production`) |
+|---|---|---|
+| **CI** | Every push and pull request: backend tests (SQLite), backend tests on PostgreSQL 16, frontend tests and build; on `main`, then migrations | `SUPABASE_MIGRATIONS_DATABASE_URL` |
+| **Grant admin** | Manually. Enter email(s); missing accounts are created with a temporary password that must be changed at first sign-in | `SUPABASE_MIGRATIONS_DATABASE_URL`, `ADMIN_INITIAL_PASSWORD` |
+| **Demo data** | Manually. `load` or `reset` fictional records (`demo.*@example.org`); type `demo data` to confirm. Only run it on a database where sample data is acceptable | `SUPABASE_MIGRATIONS_DATABASE_URL`, `DEMO_PASSWORD` |
+
+From a terminal with `DATABASE_URL` set, the same commands are `python -m app.cli grant-admin EMAIL` and `DEMO_PASSWORD=… python -m app.seed load|reset`.
 
 ## Running tests or the API from a terminal (optional)
 
@@ -97,7 +109,7 @@ npm run dev                       # http://localhost:5173
 npm test
 ```
 
-**Test database.** Tests never use your Supabase data. By default they create a temporary SQLite file. To test against PostgreSQL, set `TEST_DATABASE_URL` to a **separate, disposable** database. Every table in it is dropped after the run.
+**Test database.** Tests never use your Supabase data. CI also runs the whole suite against a real PostgreSQL 16 service. By default they create a temporary SQLite file. To test against PostgreSQL, set `TEST_DATABASE_URL` to a **separate, disposable** database. Every table in it is dropped after the run.
 
 **Windows note.** If Vitest fails with `Vitest failed to find the current suite` or `Cannot read properties of undefined (reading 'config')`, your terminal's path starts with a lowercase drive letter (`c:\`). Open the folder as `C:\...` and run the tests again.
 
@@ -112,3 +124,14 @@ rm _gen.db
 ```
 
 Review the generated file in `alembic/versions/`, then commit it. CI applies it to Supabase on the next push to `main`. The `test_migrations.py` test fails if the migrations and models disagree.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `/status` → Server configuration *unavailable* | The detail names the missing variable. Add it in Vercel and redeploy. |
+| `/status` → File storage *unavailable* | The bucket name, `SUPABASE_URL` and secret key are wrong, or the bucket is public (it must be private). |
+| `/status` → Email *not configured* | `SMTP_HOST` and `SMTP_FROM` must both be set for **Production**, then redeploy the latest deployment. |
+| Reset or confirmation emails don't arrive | Check spam first. Vercel → Logs → search `Email delivery failed`; usually the App password or `SMTP_USERNAME`. |
+| Photo suggestions always "not available" | `/admin` → AI services shows error codes (e.g. `http_429` rate-limited, `unparseable_response`). Users can still pick categories manually. |
+| Login works but pages show errors after a deploy | The CI migration job may not have finished. Wait for the green **Apply database migrations** job. |

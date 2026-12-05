@@ -92,6 +92,17 @@
 - [x] Settings: matching weights for food→NGO and e-waste→recycler
 - [x] Tests: 157 backend, 25 frontend
 
-## Phase 8 — Quality & release
-- [ ] Integration tests against PostgreSQL, security review, performance review
-- [ ] Final documentation
+## Phase 8 — Quality & release ✅
+- [x] CI: full backend suite on PostgreSQL 16 (row locks, upserts, constraints); migrations up/down/up on PostgreSQL
+- [x] Security review ([docs/security.md](docs/security.md)): dependency audits clean, secret scan, RLS coverage guard test
+- [x] Security headers (CSP, HSTS, frame denial, permissions policy) and long-cache static assets
+- [x] Performance: map/chart/form-heavy pages lazy-loaded (Leaflet and Recharts in separate chunks)
+- [x] Demonstration seed (25 accounts, 10 donations, 10 e-waste requests across all states) with reset; manual workflow
+- [x] Final docs: README, setup (workflows, troubleshooting), security, limitations, future work
+
+## Backlog
+- [ ] Partial claims (split a donation across NGOs)
+- [ ] Partner verification document uploads (`org_document` upload purpose exists)
+- [ ] Train and evaluate the local classifier (`ml/`)
+- [ ] Reviews and ratings; organization teams
+- [ ] Let users add roles after onboarding
