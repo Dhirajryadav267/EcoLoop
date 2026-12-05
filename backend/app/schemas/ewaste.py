@@ -32,6 +32,8 @@ class ClassificationOut(BaseModel):
     threshold: float
     created_at: datetime
     message: str
+    # Short diagnostic code when status is "error" (e.g. "http_429", "empty_reply_length"); never sensitive.
+    error_code: str | None = None
 
 
 class ItemIn(BaseModel):

@@ -137,6 +137,7 @@ def classify_photo(db: Session, user: User, file_id: uuid.UUID, client: Client) 
         top=[CandidateOut(category=c.category, label=labels.get(c.category, c.category), likelihood=c.likelihood) for c in prediction.top],
         requires_manual_selection=log.status != PredictionStatus.OK.value,
         threshold=settings.EWASTE_CONFIDENCE_THRESHOLD, created_at=log.created_at, message=MESSAGES[log.status],
+        error_code=log.error,
     )
 
 

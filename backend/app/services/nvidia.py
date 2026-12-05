@@ -51,9 +51,13 @@ def chat(messages: list[dict[str, Any]], *, model: str, max_tokens: int = 600, t
         logger.warning("NVIDIA returned an error", extra={"status": res.status_code, "body": res.text[:200]})
         raise NvidiaUnavailable(f"http_{res.status_code}")
     try:
-        text = res.json()["choices"][0]["message"].get("content") or ""
+        choice = res.json()["choices"][0]
+        text = choice["message"].get("content") or ""
     except (ValueError, KeyError, IndexError) as exc:
         raise NvidiaUnavailable("bad_response") from exc
+    if not text.strip():
+        # e.g. a reasoning model used its whole token budget thinking.
+        raise NvidiaUnavailable(f"empty_reply_{choice.get('finish_reason') or 'unknown'}")
     return ChatResult(text=strip_reasoning(text), model=model, latency_ms=latency)
 
 

@@ -69,7 +69,8 @@ def classify(image: bytes, content_type: str, categories: dict[str, str]) -> Pre
                 {"type": "image_url", "image_url": {"url": data_url}},
             ]}],
             model=settings.NVIDIA_VISION_MODEL,
-            max_tokens=400,
+            # Reasoning models think before answering; too small a budget yields an empty reply.
+            max_tokens=1500,
             temperature=0.1,
         )
     except nvidia.NvidiaUnavailable as exc:
