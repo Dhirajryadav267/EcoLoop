@@ -217,7 +217,7 @@ def main() -> None:
                 r = probe_text(client, model, args.runs, log)
                 ok = len(r["times"])
                 note = r["notes"][0] if r["notes"] else ""
-                print("" + " " * 100 + "", end="")
+                print("\r" + " " * 100 + "\r", end="")
                 print(f"{model:46} {fmt_time(r['times']):>7} {r['json']}/{ok:<3} {r['qty']}/{ok:<5} {r['honest']}/{ok:<8}  {note}")
 
         if args.image and args.only != "text":
@@ -229,7 +229,7 @@ def main() -> None:
                 text = ", ".join(r["answers"])
                 if r["notes"]:
                     text += ("  | " if text else "") + r["notes"][0]
-                print("" + " " * 100 + "", end="")
+                print("\r" + " " * 100 + "\r", end="")
                 print(f"{model:46} {fmt_time(r['times']):>7}  {text}")
         elif not args.image:
             print("\n(Add --image path/to/photo.jpg to also test vision models.)")
