@@ -86,6 +86,10 @@ def _clean_tables() -> Iterator[None]:
         for table in reversed(Base.metadata.sorted_tables):
             if table.name not in REFERENCE_TABLES:
                 conn.execute(table.delete())
+        # Reference tables: drop rows a test added and undo edits.
+        for table in REFERENCE_TABLES:
+            conn.execute(Base.metadata.tables[table].delete())
+    _seed_reference_data(engine)
 
 
 @pytest.fixture

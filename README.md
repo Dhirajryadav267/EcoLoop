@@ -38,8 +38,8 @@ Development is phased. See **[TODO.md](TODO.md)** for the checklist.
 | 4 | E-waste | **Done** |
 | 5 | AI integration | **Done** |
 | 6 | Maps & notifications | **Done** |
-| 7 | Administration & analytics | Next |
-| 8 | Quality, security review, final docs | Planned |
+| 7 | Administration & analytics | **Done** |
+| 8 | Quality, security review, final docs | Next |
 
 What works today:
 - The public landing page.

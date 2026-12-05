@@ -67,7 +67,7 @@ export function PublicLayout() {
                   Account
                 </NavLink>
                 {user.roles.includes("admin") && (
-                  <NavLink to="/admin/verifications" className={navLink}>
+                  <NavLink to="/admin" end={false} className={navLink}>
                     Admin
                   </NavLink>
                 )}
@@ -117,7 +117,7 @@ export function PublicLayout() {
                     <UserRound className="size-4" aria-hidden="true" /> Account
                   </Link>
                   {user.roles.includes("admin") && (
-                    <Link to="/admin/verifications" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
+                    <Link to="/admin" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
                       <ShieldCheck className="size-4" aria-hidden="true" /> Admin
                     </Link>
                   )}

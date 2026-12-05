@@ -89,11 +89,14 @@ export function DashboardPage() {
         <Card className="mt-6 border-amber-200 bg-amber-50/50">
           <CardHeader>
             <CardTitle>Administration</CardTitle>
-            <CardDescription>Review NGOs, recyclers and food businesses waiting for verification.</CardDescription>
+            <CardDescription>Platform overview, users, partner verification, activity and settings.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
             <Button asChild>
-              <Link to="/admin/verifications">Open partner verification</Link>
+              <Link to="/admin">Open administration</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/verifications">Partner verification</Link>
             </Button>
           </CardContent>
         </Card>

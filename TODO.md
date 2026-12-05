@@ -83,9 +83,14 @@
 - [x] Email only for account matters (owner's decision, to stay within free SMTP limits): confirmation link on sign-up, password reset, password changed; sent after the response
 - [x] Tests: 141 backend, 22 frontend
 
-## Phase 7 — Administration & analytics
-- [ ] User/role management, partner verification, workflow monitoring, audit log viewer
-- [ ] Analytics from database records (estimates labelled), admin AI summary
+## Phase 7 — Administration & analytics ✅
+- [x] Admin area `/admin`: overview tiles + 30-day charts (record-based, table view), AI status, AI/rules summary of aggregates
+- [x] Users: search/filter, disable/enable (revokes sessions), add/remove roles (no self-lockout), notifies the user
+- [x] Partner verification (Phase 2b), workflow monitoring for donations and e-waste requests
+- [x] Audit log viewer with action/actor filters and cursor paging
+- [x] Category management (add, rename, activate/deactivate) for food and e-waste
+- [x] Settings: matching weights for food→NGO and e-waste→recycler
+- [x] Tests: 157 backend, 25 frontend
 
 ## Phase 8 — Quality & release
 - [ ] Integration tests against PostgreSQL, security review, performance review

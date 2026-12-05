@@ -129,6 +129,21 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | POST | `/auth/email/resend` | signed in | New confirmation link (old ones stop working) |
 | GET | `/geo/route` | signed in | OSRM driving route; 503 unless `OSRM_URL` is set |
 
+### Administration (Phase 7, admin only)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/admin/overview` | Counts by role/status, organizations by kind+status, food & e-waste summaries, 30-day daily series |
+| POST | `/admin/ai/summary` | Bullet summary of aggregate figures (AI when configured, otherwise rules) |
+| GET | `/admin/users?q=&role=&active=&offset=&limit=` | Search users |
+| POST | `/admin/users/{id}/status` | `{active, reason}`; disabling revokes all sessions |
+| POST | `/admin/users/{id}/roles` | `{add: [], remove: []}`; can't remove your own admin role |
+| GET | `/admin/food/donations?status=` · `/admin/ewaste/requests?status=` | Workflow monitoring |
+| GET | `/admin/audit?action=&actor=&entity_type=&entity_id=&before=&limit=` | Audit log, newest first, cursor paging via `next_before` |
+| GET/POST | `/admin/categories/{food or ewaste}` | List / add categories |
+| PATCH | `/admin/categories/{module}/{slug}` | Rename, reorder, (de)activate |
+| GET | `/admin/settings` · PUT `/admin/settings/{key}` | Matching weights (`food_matching_weights`, `ewaste_matching_weights`) |
+
 ## Planned endpoint groups
 
-`/analytics` (7), `/admin` (7).
+None; all groups are implemented.

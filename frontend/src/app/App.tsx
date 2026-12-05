@@ -7,6 +7,7 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 import { RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { AccountPage } from "@/pages/app/AccountPage";
+import { AdminPage } from "@/pages/app/AdminPage";
 import { AdminVerificationsPage } from "@/pages/app/AdminVerificationsPage";
 import { DashboardPage } from "@/pages/app/DashboardPage";
 import { OnboardingPage } from "@/pages/app/OnboardingPage";
@@ -61,6 +62,7 @@ export function AppRoutes() {
         <Route path="ewaste/requests/:id" element={<RequireAuth><EwasteRequestDetailPage /></RequireAuth>} />
         <Route path="ewaste/recycler" element={<RequireAuth role="recycler"><RecyclerRequestsPage /></RequireAuth>} />
         <Route path="pickups" element={<RequireAuth><MyPickupsPage /></RequireAuth>} />
+        <Route path="admin" element={<RequireAuth role="admin"><AdminPage /></RequireAuth>} />
         <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
 
         <Route path="*" element={<NotFoundPage />} />

@@ -1,0 +1,70 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, type AxiosResponse } from "axios";
+import { describe, expect, it, vi } from "vitest";
+
+import { api } from "@/services/api";
+import type { Me } from "@/types/auth";
+
+import { renderRoute } from "./render";
+
+const ADMIN: Me = {
+  id: "a1", email: "admin@example.org", email_verified: true, roles: ["admin"], onboarding_completed: true,
+  must_change_password: false, has_password: true, google_linked: false, created_at: "2026-12-05T00:00:00Z",
+  profile: null, organizations: [], volunteer: null,
+};
+
+const today = new Date().toISOString().slice(0, 10);
+const OVERVIEW = {
+  users_total: 12, users_by_role: { citizen: 5, admin: 2 }, users_disabled: 1, organizations: { ngo_pending: 2, ngo_verified: 3 },
+  donations_by_status: { available: 1 }, ewaste_by_status: {},
+  food: { completed_donations: 4, estimated_meals: 120, estimated_meals_note: "Estimate note", open_donations: 1 },
+  ewaste: { completed_collections: 2, recycled_weight_kg: 9.5, recycled_weight_note: "Weight note", open_requests: 3 },
+  series: [{ date: today, food_completed: 1, ewaste_completed: 0, new_users: 2 }],
+};
+const USERS = { total: 1, items: [{ id: "u9", email: "qa@example.org", name: "QA", roles: ["citizen"], is_active: true, email_verified: false,
+  onboarding_completed: true, google_linked: false, created_at: today, last_login_at: null }] };
+
+function mockGets() {
+  vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+    const routes: Record<string, unknown> = {
+      "/auth/me": ADMIN, "/admin/overview": OVERVIEW, "/admin/users": USERS, "/notifications": { items: [], unread: 0 },
+      "/admin/ai/status": { text_model: "m", vision_model: "v", stats: [] },
+    };
+    if (url in routes) return { data: routes[url] };
+    throw new AxiosError("unexpected GET " + url, "404");
+  }) as typeof api.get);
+}
+
+describe("admin page", () => {
+  it("shows record-based figures and flags pending verifications", async () => {
+    mockGets();
+    renderRoute("/admin", { signedIn: true });
+    expect(await screen.findByText("Waiting for verification")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText(/2 organizations are waiting for verification/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show as table" }));
+    expect(screen.getByRole("columnheader", { name: "Food donations" })).toBeInTheDocument();
+  });
+
+  it("disables a user only after confirmation", async () => {
+    mockGets();
+    const post = vi.fn(async () => ({ data: { ...USERS.items[0], is_active: false } }) as AxiosResponse);
+    renderRoute("/admin", { signedIn: true, post: post as never });
+    await userEvent.click(await screen.findByRole("tab", { name: "Users" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disable…" }));
+    expect(post).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Disable account" }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u9/status", { active: false }));
+  });
+
+  it("is not available to non-admins", async () => {
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      if (url === "/auth/me") return { data: { ...ADMIN, roles: ["citizen"] } };
+      if (url === "/notifications") return { data: { items: [], unread: 0 } };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    renderRoute("/admin", { signedIn: true });
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+  });
+});
