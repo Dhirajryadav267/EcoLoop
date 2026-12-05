@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -43,8 +44,16 @@ def _unread(db: Session, user: User) -> int:
 
 @router.get("/notifications", response_model=NotificationList)
 def list_notifications(unread_only: bool = False, limit: int = Query(default=30, ge=1, le=100),
+                       category: Literal["activity", "reviews", "account"] | None = Query(
+                           default=None, description="activity: donations, collections and pickups; reviews: ratings; account: account and admin"),
                        user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> NotificationList:
     stmt = select(Notification).where(Notification.user_id == user.id)
+    if category == "reviews":
+        stmt = stmt.where(Notification.kind.like("review.%"))
+    elif category == "activity":
+        stmt = stmt.where(or_(Notification.kind.like("food.%"), Notification.kind.like("ewaste.%")))
+    elif category == "account":
+        stmt = stmt.where(~Notification.kind.like("review.%"), ~Notification.kind.like("food.%"), ~Notification.kind.like("ewaste.%"))
     if unread_only:
         stmt = stmt.where(Notification.read_at.is_(None))
     rows = db.scalars(stmt.order_by(Notification.created_at.desc()).limit(limit)).all()

@@ -231,3 +231,30 @@ def test_admin_sees_platform_history_and_review_stats(client: TestClient, world,
     assert len(listed["items"]) == 2
     assert listed["stats"] == {"total": 2, "average": 3.5, "hidden": 0, "low": 1, "food": 2, "ewaste": 0}
     assert client.get(f"{API}/admin/reviews?context=ewaste", headers=admin).json()["items"] == []
+
+
+def test_completion_asks_both_sides_to_rate_and_notifications_filter_by_category(client: TestClient, world, db) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    from tests.test_ewaste import world as ewaste_world
+
+    donation_id = completed_donation(client, world)
+    donor_reviews = client.get(f"{API}/notifications?category=reviews", headers=world["donor"]).json()["items"]
+    assert [(n["kind"], n["link"]) for n in donor_reviews] == [("review.request", f"/food/donations/{donation_id}#reviews")]
+    assert donor_reviews[0]["title"].startswith("Rate Annapurna Food Bank")
+    ngo_reviews = client.get(f"{API}/notifications?category=reviews", headers=world["ngo_a"]).json()["items"]
+    assert ngo_reviews[0]["kind"] == "review.request" and "donor" in ngo_reviews[0]["title"]
+
+    activity = client.get(f"{API}/notifications?category=activity", headers=world["donor"]).json()["items"]
+    assert activity and all(n["kind"].startswith(("food.", "ewaste.")) for n in activity)
+    account = client.get(f"{API}/notifications?category=account", headers=world["donor"]).json()["items"]
+    assert all(not n["kind"].startswith(("food.", "ewaste.", "review.")) for n in account)
+
+    # Getting a review links straight to the reviews section.
+    client.post(f"{API}/food/donations/{donation_id}/reviews", json={"rating": 5}, headers=world["donor"])
+    got = client.get(f"{API}/notifications?category=reviews", headers=world["ngo_a"]).json()["items"]
+    assert got[0]["kind"] == "review.received" and got[0]["link"].endswith("#reviews")
+
+    w = ewaste_world.__wrapped__(client, db)  # type: ignore[attr-defined]
+    rid = completed_collection(client, w)
+    for who in ("citizen", "rec_a"):
+        kinds = [(n["kind"], n["link"]) for n in client.get(f"{API}/notifications?category=reviews", headers=w[who]).json()["items"]]
+        assert ("review.request", f"/ewaste/requests/{rid}#reviews") in kinds

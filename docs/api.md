@@ -125,7 +125,7 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 
 | Method | Path | Who | Description |
 |---|---|---|---|
-| GET | `/notifications?unread_only=&limit=` | signed in | Own notifications + unread count |
+| GET | `/notifications?unread_only=&limit=&category=activity\|reviews\|account` | signed in | Own notifications + unread count. `reviews` covers `review.request` (sent to both sides when a donation or collection completes, linking to `#reviews`) and `review.received` |
 | GET | `/notifications/unread-count` | signed in | |
 | POST | `/notifications/{id}/read` · `/notifications/read-all` | signed in | Only your own |
 | POST | `/auth/email/verify` | — | `{token}` from the confirmation email |

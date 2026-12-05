@@ -541,6 +541,13 @@ def complete(db: Session, user: User, donation_id: uuid.UUID, client: Client) ->
     ))
     notify(db, [d.donor_user_id], "food.completed", f"“{d.title}” reached the people who need it",
            "Thank you for donating through EcoLoop.", f"/food/donations/{d.id}")
+    ngo = db.get(Organization, req.ngo_organization_id)
+    if ngo is not None:
+        # Both sides are asked to rate the other (reviews open for 60 days).
+        notify(db, [d.donor_user_id], "review.request", f"Rate {ngo.name} for “{d.title}”",
+               "Your rating helps other donors choose who to work with.", f"/food/donations/{d.id}#reviews")
+        notify(db, [ngo.owner_user_id], "review.request", f"Rate the donor of “{d.title}”",
+               "Your rating helps other NGOs know what to expect.", f"/food/donations/{d.id}#reviews")
     audit.record(db, "food.completed", actor_id=user.id, entity_type=ENTITY, entity_id=d.id, ip=client.ip)
     db.commit()
     return d

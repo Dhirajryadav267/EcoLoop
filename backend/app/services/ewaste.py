@@ -408,6 +408,11 @@ def recycler_step(db: Session, user: User, request_id: uuid.UUID, step: str, cli
     notify(db, [r.citizen_user_id], f"ewaste.{target.value}", titles[target],
            "Thank you for recycling responsibly." if target == EwasteStatus.COMPLETED else None,
            f"/ewaste/requests/{r.id}")
+    if target == EwasteStatus.COMPLETED:
+        notify(db, [r.citizen_user_id], "review.request", f"Rate {org.name}",
+               "How was the collection? Your rating helps others choose a recycler.", f"/ewaste/requests/{r.id}#reviews")
+        notify(db, [org.owner_user_id], "review.request", "Rate the requester of a completed collection",
+               "Your rating helps other recyclers know what to expect.", f"/ewaste/requests/{r.id}#reviews")
     audit.record(db, f"ewaste.{target.value}", actor_id=user.id, entity_type=ENTITY, entity_id=r.id, ip=client.ip)
     db.commit()
     return r

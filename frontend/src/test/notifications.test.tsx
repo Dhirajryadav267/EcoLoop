@@ -68,3 +68,33 @@ describe("notification bell", () => {
     release();
   });
 });
+
+describe("notifications page", () => {
+  it("filters by category, asks for ratings and links to history and reviews", async () => {
+    const now = new Date().toISOString();
+    const REVIEW = { id: "r1", kind: "review.request", title: "Rate Annapurna for “Rotis”", body: null, link: "/food/donations/d1#reviews", created_at: now, read: false };
+    const FOOD = { id: "f1", kind: "food.completed", title: "“Rotis” reached the people who need it", body: null, link: "/food/donations/d1", created_at: now, read: true };
+    const get = vi.spyOn(api, "get").mockImplementation((async (url: string, cfg?: { params?: { category?: string } }) => {
+      if (url === "/auth/me") return { data: ME };
+      if (url === "/history") return { data: { items: [{ can_rate: true }, { can_rate: false }] } };
+      if (url === "/notifications") {
+        const c = cfg?.params?.category;
+        return { data: { unread: 1, items: c === "reviews" ? [REVIEW] : c === "activity" ? [FOOD] : c === "account" ? [] : [REVIEW, FOOD] } };
+      }
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    renderRoute("/notifications", { signedIn: true });
+
+    expect(await screen.findByText("Rate now →")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Your history/ })).toHaveAttribute("href", "/history");
+    expect(await screen.findByText("1 waiting for your rating")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Reviews" }));
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/notifications", { params: { limit: 100, category: "reviews" } }));
+    await waitFor(() => expect(screen.queryByText(/reached the people/)).toBeNull());
+    expect(screen.getByText("Rate Annapurna for “Rotis”")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Account" }));
+    expect(await screen.findByText("Nothing here yet")).toBeInTheDocument();
+  });
+});

@@ -119,10 +119,10 @@ def create_ewaste(db: Session, user: User, request_id: uuid.UUID, rating: int, c
     stars = "★" * rating
     if e.role == "citizen" and e.subject_org is not None:
         notify(db, [e.subject_org.owner_user_id], "review.received", f"{e.subject_org.name} got a {rating}-star review {stars}",
-               "From a citizen whose e-waste you collected.", f"/ewaste/requests/{r.id}")
+               "From a citizen whose e-waste you collected.", f"/ewaste/requests/{r.id}#reviews")
     else:
         notify(db, [e.subject_user_id], "review.received", f"You got a {rating}-star review {stars}",
-               "From the recycler that collected your e-waste.", f"/ewaste/requests/{r.id}")
+               "From the recycler that collected your e-waste.", f"/ewaste/requests/{r.id}#reviews")
     audit.record(db, "review.created", actor_id=user.id, entity_type="ewaste_request", entity_id=r.id,
                  details={"role": e.role, "rating": rating}, ip=ip)
     db.commit()
@@ -145,10 +145,10 @@ def create(db: Session, user: User, donation_id: uuid.UUID, rating: int, comment
     stars = "★" * rating
     if e.role == "donor" and e.subject_org is not None:
         notify(db, [e.subject_org.owner_user_id], "review.received", f"{e.subject_org.name} got a {rating}-star review {stars}",
-               f"From the donor of “{d.title}”.", f"/food/donations/{d.id}")
+               f"From the donor of “{d.title}”.", f"/food/donations/{d.id}#reviews")
     else:
         notify(db, [e.subject_user_id], "review.received", f"You got a {rating}-star review {stars}",
-               f"From the NGO that collected “{d.title}”.", f"/food/donations/{d.id}")
+               f"From the NGO that collected “{d.title}”.", f"/food/donations/{d.id}#reviews")
     audit.record(db, "review.created", actor_id=user.id, entity_type="food_donation", entity_id=d.id,
                  details={"role": e.role, "rating": rating}, ip=ip)
     db.commit()
