@@ -1,3 +1,4 @@
+import type { RatingBrief } from "@/features/reviews/Reviews";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Party } from "@/features/food/types";
@@ -71,13 +72,16 @@ export interface EwasteRequest {
   notes: string | null;
   recycler: Party | null;
   recycler_id: string | null;
+  recycler_rating?: RatingBrief | null;
   citizen: Party | null;
+  citizen_id?: string | null;
+  citizen_rating?: RatingBrief | null;
   pickup: { scheduled_for: string; collector_name: string | null; collector_phone: string | null; picked_up_at: string | null; notes: string | null } | null;
   received_weight_kg: number | null;
   received_notes: string | null;
   created_at: string;
   completed_at: string | null;
-  timeline: { action: string; at: string; note: string | null }[] | null;
+  timeline: { action: string; at: string; note: string | null; by?: string | null }[] | null;
 }
 
 export interface RecyclerMatch {
@@ -89,6 +93,7 @@ export interface RecyclerMatch {
   eligible: boolean;
   reasons: string[];
   missing_categories: string[];
+  rating?: RatingBrief | null;
 }
 
 export interface EwasteSummary {

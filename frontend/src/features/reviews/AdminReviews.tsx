@@ -15,7 +15,8 @@ interface AdminReview extends Review {
   subject_name: string;
   hidden_at: string | null;
   hidden_reason: string | null;
-  donation_id: string;
+  donation_id: string | null;
+  ewaste_request_id: string | null;
 }
 
 type Filter = "all" | "low" | "hidden";
@@ -68,12 +69,12 @@ export function AdminReviewsTab() {
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <Stars value={r.rating} />
                   <span className="font-medium">{r.reviewer_name}</span>
-                  <span className="text-muted-foreground">({r.reviewer_role === "donor" ? "donor" : "NGO"}) → {r.subject_name}</span>
+                  <span className="text-muted-foreground">({{ donor: "donor", ngo: "NGO", citizen: "citizen", recycler: "recycler" }[r.reviewer_role]}) → {r.subject_name}</span>
                   <span className="text-xs text-muted-foreground">· {relative(r.created_at)}</span>
                 </p>
                 {r.comment && <p className="mt-1 text-sm">{r.comment}</p>}
                 <p className="mt-1 text-xs text-muted-foreground">
-                  <Link to={`/food/donations/${r.donation_id}`} className="underline">{r.donation_title ?? "Donation"}</Link>
+                  <Link to={r.ewaste_request_id ? `/ewaste/requests/${r.ewaste_request_id}` : `/food/donations/${r.donation_id}`} className="underline">{r.item_title ?? (r.ewaste_request_id ? "E-waste collection" : "Donation")}</Link>
                   {r.hidden_at && <> · Hidden {relative(r.hidden_at)}{r.hidden_reason && `: ${r.hidden_reason}`}</>}
                 </p>
               </div>

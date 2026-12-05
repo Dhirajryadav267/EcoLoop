@@ -156,7 +156,10 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | GET | `/feed/nearby?kinds=&radius_km=&everywhere=` | signed in | Open food and e-waste posts plus verified partners, with photos and ratings. Non-participants get an approximate area and the poster's first name only |
 | GET | `/food/donations/{id}/reviews` | participants | Reviews on a donation, whether you can review, and why not |
 | POST | `/food/donations/{id}/reviews` | donor or accepted NGO | `{rating: 1-5, comment?}` once per side, only after completion and within 60 days |
-| GET | `/reviews/users/{id}` · `/reviews/organizations/{id}` | signed in | Average, star breakdown and recent visible reviews of a donor or an NGO |
+| GET | `/ewaste/requests/{id}/reviews` | participants | Reviews on a completed e-waste collection, whether you can review, and why not |
+| POST | `/ewaste/requests/{id}/reviews` | requesting citizen or recycler owner | `{rating: 1-5, comment?}` once per side, only after completion and within 60 days |
+| GET | `/reviews/users/{id}?context=food\|ewaste` · `/reviews/organizations/{id}` | signed in | Average, star breakdown and recent visible reviews of a person (as a food donor or as an e-waste requester) or of an NGO / recycler. Each review carries `context` and `item_title` |
+| GET | `/history?kind=food\|ewaste&limit=` | signed in | Donations, received donations, pickups and e-waste collections you took part in, with who donated, received, collected or recycled, pickup and delivery times, and whether you can still rate |
 | GET | `/admin/reviews?hidden=&max_rating=` | admin | All reviews for moderation |
 | POST | `/admin/reviews/{id}/visibility` | admin | `{hidden, reason}`; hidden reviews stop counting towards averages |
 

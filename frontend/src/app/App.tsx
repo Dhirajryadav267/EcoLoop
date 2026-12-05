@@ -26,7 +26,7 @@ import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
 
-import { AccountPage, AdminPage, AdminVerificationsPage, DiscoverPage, DonationDetailPage, DonationEditorPage, EwasteRequestDetailPage, MyEwasteRequestsPage, NewEwasteRequestPage, OnboardingPage, RecyclerRequestsPage } from "@/app/lazyPages";
+import { AccountPage, AdminPage, AdminVerificationsPage, DiscoverPage, DonationDetailPage, DonationEditorPage, EwasteRequestDetailPage, HistoryPage, MyEwasteRequestsPage, NewEwasteRequestPage, OnboardingPage, RecyclerRequestsPage } from "@/app/lazyPages";
 
 export function AppRoutes() {
   return (
@@ -53,6 +53,7 @@ export function AppRoutes() {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="history" element={<HistoryPage />} />
         <Route path="food/donations" element={<RequireAuth role="food_donor"><MyDonationsPage /></RequireAuth>} />
         <Route path="food/donations/new" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />
         <Route path="food/donations/:id/edit" element={<RequireAuth role="food_donor"><DonationEditorPage /></RequireAuth>} />

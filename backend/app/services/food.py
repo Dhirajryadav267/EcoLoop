@@ -628,7 +628,7 @@ def _rating_org(db: Session, org_id: uuid.UUID) -> RatingBrief:
 def _rating_user(db: Session, user_id: uuid.UUID) -> RatingBrief:
     from app.services import reviews
 
-    b = reviews.brief_for_user(db, user_id)
+    b = reviews.brief_for_user(db, user_id, context="food")
     return RatingBrief(average=b.average, count=b.count)
 
 
@@ -636,10 +636,16 @@ def _timeline(db: Session, d: FoodDonation) -> list[TimelineEvent]:
     rows = db.scalars(
         select(AuditLog).where(AuditLog.entity_type == ENTITY, AuditLog.entity_id == str(d.id)).order_by(AuditLog.created_at)
     ).all()
+    from app.services.history import actor_names
+
+    biz = db.get(Organization, d.organization_id) if d.organization_id else None
+    ngos = [db.get(Organization, rq.ngo_organization_id) for rq in d.requests]
+    names = actor_names(db, {r.actor_user_id for r in rows}, [biz, *ngos])
     out = []
     for row in rows:
         note = (row.details or {}).get("reason") if row.details else None
-        out.append(TimelineEvent(action=row.action.removeprefix("food."), at=row.created_at, note=note))
+        out.append(TimelineEvent(action=row.action.removeprefix("food."), at=row.created_at, note=note,
+                                 by=names.get(row.actor_user_id) if row.actor_user_id else None))
     return out
 
 

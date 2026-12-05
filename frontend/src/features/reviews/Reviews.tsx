@@ -18,9 +18,10 @@ export interface Review {
   id: string;
   rating: number;
   comment: string | null;
-  reviewer_role: "donor" | "ngo";
+  reviewer_role: "donor" | "ngo" | "citizen" | "recycler";
   reviewer_name: string;
-  donation_title?: string | null;
+  context?: "food" | "ewaste";
+  item_title?: string | null;
   created_at: string;
   mine: boolean;
 }
@@ -33,8 +34,22 @@ interface RatingSummary {
   reviews: Review[];
 }
 
+export type ReviewContext = "food" | "ewaste";
+export interface ReviewSubject {
+  kind: "user" | "organization";
+  id: string;
+  /** For people: rate them as a food donor or as an e-waste requester. */
+  context?: ReviewContext;
+}
+
+const ROLE_LABEL: Record<Review["reviewer_role"], string> = { donor: "Donor", ngo: "NGO", citizen: "Citizen", recycler: "Recycler" };
+
+function summaryUrl(s: ReviewSubject): string {
+  return s.kind === "user" ? `/reviews/users/${s.id}${s.context ? `?context=${s.context}` : ""}` : `/reviews/organizations/${s.id}`;
+}
+
 interface DonationReviewState {
-  your_role: "donor" | "ngo" | null;
+  your_role: Review["reviewer_role"] | null;
   can_review: boolean;
   reason: string | null;
   closes_at: string | null;
@@ -63,7 +78,7 @@ function ratingLabel(r: RatingBrief): string {
 /** Compact rating ("★ 4.6 (12)"). With a subject, it opens the full reviews. */
 export function RatingBadge({ rating, subject, className }: {
   rating: RatingBrief | null | undefined;
-  subject?: { kind: "user" | "organization"; id: string };
+  subject?: ReviewSubject;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -95,22 +110,22 @@ function ReviewItem({ r, showDonation }: { r: Review; showDonation?: boolean }) 
         <span className="flex items-center gap-2">
           <Stars value={r.rating} />
           <span className="text-sm font-medium">{r.reviewer_name}</span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{r.reviewer_role === "donor" ? "Donor" : "NGO"}</span>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{ROLE_LABEL[r.reviewer_role]}</span>
           {r.mine && <span className="rounded-full bg-forest-100 px-2 py-0.5 text-[11px] text-forest-800">You</span>}
         </span>
         <span className="text-xs text-muted-foreground">{relative(r.created_at)}</span>
       </div>
       {r.comment && <p className="mt-1.5 text-sm leading-relaxed">{r.comment}</p>}
-      {showDonation && r.donation_title && <p className="mt-1 text-xs text-muted-foreground">For “{r.donation_title}”</p>}
+      {showDonation && r.item_title && <p className="mt-1 text-xs text-muted-foreground">For “{r.item_title}”</p>}
     </li>
   );
 }
 
-export function ReviewsDialog({ subject, onClose }: { subject: { kind: "user" | "organization"; id: string }; onClose: () => void }) {
+export function ReviewsDialog({ subject, onClose }: { subject: ReviewSubject; onClose: () => void }) {
   const titleId = useId();
   const { data, isPending, error } = useQuery({
-    queryKey: ["reviews", subject.kind, subject.id],
-    queryFn: async () => (await api.get<RatingSummary>(`/reviews/${subject.kind === "user" ? "users" : "organizations"}/${subject.id}`)).data,
+    queryKey: ["reviews", subject.kind, subject.id, subject.context ?? "all"],
+    queryFn: async () => (await api.get<RatingSummary>(summaryUrl(subject))).data,
   });
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -153,7 +168,7 @@ export function ReviewsDialog({ subject, onClose }: { subject: { kind: "user" | 
               </ul>
             </div>
             {data.reviews.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No reviews yet. Reviews appear after completed donations.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">No reviews yet. Reviews appear after completed donations and collections.</p>
             ) : (
               <ul className="mt-2 divide-y">{data.reviews.map((r) => <ReviewItem key={r.id} r={r} showDonation />)}</ul>
             )}
@@ -187,21 +202,32 @@ function StarInput({ value, onChange }: { value: number; onChange: (v: number) =
 
 /** Reviews on one donation, plus the form for the donor or the collecting NGO. */
 export function DonationReviews({ donationId }: { donationId: string }) {
+  return <WorkReviews context="food" id={donationId} />;
+}
+
+/** Reviews on one e-waste collection, plus the form for the citizen or the recycler. */
+export function EwasteReviews({ requestId }: { requestId: string }) {
+  return <WorkReviews context="ewaste" id={requestId} />;
+}
+
+function WorkReviews({ context, id: donationId }: { context: ReviewContext; id: string }) {
   const qc = useQueryClient();
-  const key = ["donation-reviews", donationId];
+  const base = context === "food" ? `/food/donations/${donationId}` : `/ewaste/requests/${donationId}`;
+  const key = ["work-reviews", context, donationId];
   const { data } = useQuery({
     queryKey: key,
-    queryFn: async () => (await api.get<DonationReviewState>(`/food/donations/${donationId}/reviews`)).data,
+    queryFn: async () => (await api.get<DonationReviewState>(`${base}/reviews`)).data,
   });
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const submit = useMutation({
-    mutationFn: async () => (await api.post<Review>(`/food/donations/${donationId}/reviews`, { rating, comment: comment.trim() || null })).data,
+    mutationFn: async () => (await api.post<Review>(`${base}/reviews`, { rating, comment: comment.trim() || null })).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: key });
-      void qc.invalidateQueries({ queryKey: ["food", "donation", donationId] });
+      void qc.invalidateQueries({ queryKey: context === "food" ? ["food", "donation", donationId] : ["ewaste", "request", donationId] });
       void qc.invalidateQueries({ queryKey: ["reviews"] });
+      void qc.invalidateQueries({ queryKey: ["history"] });
     },
     onError: (err) => setFormError(errorMessage(err)),
   });
@@ -215,13 +241,14 @@ export function DonationReviews({ donationId }: { donationId: string }) {
   };
 
   return (
-    <Card>
+    <Card id="reviews" className="scroll-mt-24">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base"><MessageSquareQuote className="size-4" aria-hidden="true" /> Reviews</CardTitle>
         <CardDescription>
           {data.can_review
             ? `How was it working with ${data.subject_name ?? "them"}? Your review helps others on EcoLoop.`
-            : data.your_role && data.reason ? data.reason : "What the donor and the NGO said about this donation."}
+            : data.your_role && data.reason ? data.reason
+              : context === "food" ? "What the donor and the NGO said about this donation." : "What the requester and the recycler said about this collection."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -233,7 +260,9 @@ export function DonationReviews({ donationId }: { donationId: string }) {
               <textarea id={`review-${donationId}`} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3}
                 placeholder="Punctual? Food as described? Easy to coordinate?"
                 className="w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-              <p className="text-xs text-muted-foreground">Shown with your first name{data.your_role === "ngo" ? " (your NGO's name)" : ""}. Reviews can't be edited later.</p>
+              <p className="text-xs text-muted-foreground">
+                Shown with {data.your_role === "ngo" ? "your NGO's name" : data.your_role === "recycler" ? "your organization's name" : "your first name"}. Reviews can't be edited later.
+              </p>
             </div>
             {formError && <FormAlert>{formError}</FormAlert>}
             <Button type="submit" disabled={submit.isPending}>{submit.isPending && <Loader2 className="animate-spin" aria-hidden="true" />} Post review</Button>
@@ -248,30 +277,33 @@ export function DonationReviews({ donationId }: { donationId: string }) {
 }
 
 /** "Your reputation" on the Account page: the donor's own rating and each NGO's. */
-export function ReputationCard({ userId, isDonor, ngos }: { userId: string; isDonor: boolean; ngos: { id: string; name: string }[] }) {
-  const subjects = [
-    ...(isDonor ? [{ kind: "user" as const, id: userId, label: "As a food donor" }] : []),
-    ...ngos.map((o) => ({ kind: "organization" as const, id: o.id, label: o.name })),
+export function ReputationCard({ userId, isDonor, isCitizen, orgs }: {
+  userId: string; isDonor: boolean; isCitizen: boolean; orgs: { id: string; name: string }[];
+}) {
+  const subjects: (ReviewSubject & { label: string })[] = [
+    ...(isDonor ? [{ kind: "user" as const, id: userId, context: "food" as const, label: "As a food donor" }] : []),
+    ...(isCitizen ? [{ kind: "user" as const, id: userId, context: "ewaste" as const, label: "As an e-waste requester" }] : []),
+    ...orgs.map((o) => ({ kind: "organization" as const, id: o.id, label: o.name })),
   ];
   if (subjects.length === 0) return null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Your reputation</CardTitle>
-        <CardDescription>Ratings from completed donations. Donors rate NGOs and NGOs rate donors, once per donation.</CardDescription>
+        <CardDescription>Ratings from completed work: donors and NGOs rate each other after a donation, citizens and recyclers after a collection.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
-        {subjects.map((s) => <ReputationTile key={s.kind + s.id} subject={s} />)}
+        {subjects.map((s) => <ReputationTile key={s.kind + s.id + (s.context ?? "")} subject={s} />)}
       </CardContent>
     </Card>
   );
 }
 
-function ReputationTile({ subject }: { subject: { kind: "user" | "organization"; id: string; label: string } }) {
+function ReputationTile({ subject }: { subject: ReviewSubject & { label: string } }) {
   const [open, setOpen] = useState(false);
   const { data } = useQuery({
-    queryKey: ["reviews", subject.kind, subject.id],
-    queryFn: async () => (await api.get<RatingSummary>(`/reviews/${subject.kind === "user" ? "users" : "organizations"}/${subject.id}`)).data,
+    queryKey: ["reviews", subject.kind, subject.id, subject.context ?? "all"],
+    queryFn: async () => (await api.get<RatingSummary>(summaryUrl(subject))).data,
   });
   const r = data?.rating;
   return (

@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.ewaste import EwasteStatus, ItemCondition
-from app.schemas.food import AwareDatetime, Clean, Party, TimelineEvent
+from app.schemas.food import AwareDatetime, Clean, Party, RatingBrief, TimelineEvent
 from app.schemas.onboarding import LocationIn, LocationOut
 
 
@@ -121,7 +121,10 @@ class EwasteRequestOut(BaseModel):
     notes: str | None
     recycler: Party | None
     recycler_id: uuid.UUID | None
+    recycler_rating: RatingBrief | None = None
     citizen: Party | None
+    citizen_id: uuid.UUID | None = None  # for the recycler and admins
+    citizen_rating: RatingBrief | None = None
     pickup: EwastePickupOut | None
     received_weight_kg: float | None
     received_notes: str | None
@@ -144,6 +147,7 @@ class RecyclerMatch(BaseModel):
     eligible: bool
     reasons: list[str]
     missing_categories: list[str]
+    rating: RatingBrief | None = None
 
 
 class EwasteSummary(BaseModel):

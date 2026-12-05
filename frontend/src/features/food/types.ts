@@ -87,7 +87,7 @@ export interface Donation {
   accepted_ngo: Party | null;
   pickup: Pickup | null;
   can_request: boolean;
-  timeline: { action: string; at: string; note: string | null }[] | null;
+  timeline: { action: string; at: string; note: string | null; by?: string | null }[] | null;
 }
 
 export interface DonationList {

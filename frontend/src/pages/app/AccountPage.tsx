@@ -289,8 +289,8 @@ export function AccountPage() {
         <OrganizationCard key={org.id} org={org} onSaved={reload} />
       ))}
       {user.roles.includes("volunteer") && <VolunteerCard user={user} onSaved={setUser} />}
-      <ReputationCard userId={user.id} isDonor={user.roles.includes("food_donor")}
-        ngos={user.organizations.filter((o) => o.kind === "ngo").map((o) => ({ id: o.id, name: o.name }))} />
+      <ReputationCard userId={user.id} isDonor={user.roles.includes("food_donor")} isCitizen={user.roles.includes("citizen")}
+        orgs={user.organizations.filter((o) => o.kind === "ngo" || o.kind === "recycler").map((o) => ({ id: o.id, name: o.name }))} />
       <AddRolesCard user={user} onSaved={setUser} />
 
       <Card>

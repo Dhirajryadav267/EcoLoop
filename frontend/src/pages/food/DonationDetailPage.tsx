@@ -275,7 +275,7 @@ export function DonationDetailPage() {
           <h1 className="font-display text-3xl font-semibold tracking-tight text-forest-950">{d.title}</h1>
           <p className="mt-1 text-muted-foreground">{d.donor_organization ?? d.donor_name} · {d.city}{d.distance_km != null && ` · ${d.distance_km} km away (straight line)`}</p>
           {d.viewer_role !== "donor" && d.donor_id && (
-            <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">Donor rating <RatingBadge rating={d.donor_rating} subject={{ kind: "user", id: d.donor_id }} /></p>
+            <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">Donor rating <RatingBadge rating={d.donor_rating} subject={{ kind: "user", id: d.donor_id, context: "food" }} /></p>
           )}
         </div>
         <DonationStatusBadge status={d.status} />
@@ -367,6 +367,7 @@ export function DonationDetailPage() {
                     <li key={i} className="relative">
                       <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-forest-700" aria-hidden="true" />
                       <span className="font-medium">{TIMELINE[e.action] ?? e.action}</span>
+                      {e.by && <span> by {e.by}</span>}
                       <span className="text-muted-foreground"> · {formatDateTime(e.at)}</span>
                       {e.note && <p className="text-muted-foreground">{e.note}</p>}
                     </li>

@@ -116,11 +116,12 @@ erDiagram
   food_donations ||--o{ reviews : "rated after completion"
   users ||--o{ reviews : "donor rated"
   organizations ||--o{ reviews : "NGO rated"
+  ewaste_requests ||--o{ reviews : "rated after completion"
 ```
 
 Supporting tables without relationships shown: `system_settings` (matching weights), `rate_limits`, `geocode_cache`.
 
-**Reviews** (`reviews`, migration 0009): one row per side per completed donation (`reviewer_role` donor or ngo, unique per donation). The subject is either the donor (`subject_user_id`) or the NGO (`subject_organization_id`), enforced by a check constraint. `hidden_at` marks reviews an admin hid; hidden reviews don't count towards averages.
+**Reviews** (`reviews`, migration 0009): one row per side per completed donation (`reviewer_role` donor or ngo, unique per donation). The subject is either the donor (`subject_user_id`) or the NGO (`subject_organization_id`), enforced by a check constraint. `hidden_at` marks reviews an admin hid; hidden reviews don't count towards averages. Migration 0010 adds `ewaste_request_id`: a review belongs to exactly one donation or one e-waste request (check `one_context`), `reviewer_role` may also be citizen or recycler, and each side reviews a collection once (unique per request and role). A person's rating is computed separately per context (food or e-waste).
 
 **Not built (backlog):** `organization_documents` (verification uploads). Recycler details live in `organizations` (kind `recycler`) instead of a separate `recycling_partners` table.
 

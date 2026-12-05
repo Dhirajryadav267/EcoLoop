@@ -65,7 +65,9 @@ Every detail page shows a **Next step** panel that says whose turn it is ("Your 
 
 **Community feed (Home → Live near you).** Every role sees every open food and e-waste post, as photo cards and on a map, filtered by Food / E-waste / Both and by distance (5–100 km or Everywhere). People who aren't part of a post see its photo, an approximate area (about 1 km) and the poster's first name, never contact details.
 
-**Ratings and reviews.** After a completed donation, the donor rates the NGO and the NGO rates the donor (1–5 stars and an optional comment, once per side, within 60 days). Ratings appear on NGO requests, donation pages, the feed and each user's Account page. Admins can hide abusive reviews, which then stop counting.
+**Ratings and reviews.** After a completed donation, the donor rates the NGO and the NGO rates the donor (1–5 stars and an optional comment, once per side, within 60 days). Ratings appear on NGO requests, donation pages, the feed and each user's Account page. After a completed e-waste collection, the citizen and the recycler rate each other the same way. Admins can hide abusive reviews, which then stop counting.
+
+**History.** Every user has a History page listing each donation, received donation, pickup and e-waste collection they took part in: who donated it, which NGO received it, who collected it (or which recycler handled it), when it was picked up and delivered, and a shortcut to rate it if they haven't yet. Each detail page's timeline also names who did each step.
 
 ## Features
 
@@ -77,7 +79,7 @@ Every detail page shows a **Next step** panel that says whose turn it is ("Your 
 | E-waste | Photo upload, AI suggestion with the model's own likelihood, user-confirmed category; quantity, weight and condition; recycler matching with reasons; full lifecycle |
 | Matching | Deterministic, explainable scoring (distance, categories, capacity, workload) with admin-tunable weights |
 | Feed and maps | Live community feed with photos, a map, a preview pop-up, refresh and auto-refresh; OpenStreetMap / Leaflet; approximate locations for non-participants |
-| Reviews | Donor ↔ NGO ratings after completion, star breakdown, recent reviews, admin moderation |
+| Reviews and history | Donor ↔ NGO and citizen ↔ recycler ratings after completion, per-user history of who donated, received and collected, star breakdown, recent reviews, admin moderation |
 | AI (optional) | E-waste photo suggestions, food listing assistant (grounded in the donor's own text), "Ask EcoLoop" assistant, admin summary. Every AI feature has a non-AI fallback |
 | Notifications | In-app bell for all activity, which also refreshes open screens. Email only for account matters (confirmation, password reset, password changed) |
 | Administration | Overview with record-based charts, users, partner verification, workflow monitoring, reviews, audit log, categories, matching settings, AI status, platform status, API documentation with token help |
@@ -247,5 +249,4 @@ npm test                            # 45 tests
 - Verification document uploads for partners.
 - A trained and evaluated local classifier (pipeline ready in `ml/`).
 - Organization teams, so several staff accounts can act for one NGO or recycler.
-- Reviews for e-waste collections (citizens ↔ recyclers).
 - Opt-in push notifications or email digests, within the sending limits.

@@ -210,14 +210,14 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
     donor_of: dict[uuid.UUID, uuid.UUID] = {}
     ngo_ids: list[uuid.UUID] = []
     for it in items:
-        if it.kind == "ngo":
+        if it.kind in ("ngo", "recycler"):
             ngo_ids.append(it.id)
     if "food" in kinds:
         donor_of = {d_id: u_id for d_id, u_id in db.execute(select(FoodDonation.id, FoodDonation.donor_user_id).where(
             FoodDonation.id.in_([it.id for it in items if it.kind == "food"])))}
-    rated = review_service.briefs(db, user_ids=list(set(donor_of.values())), org_ids=ngo_ids)
+    rated = review_service.briefs(db, user_ids=list(set(donor_of.values())), org_ids=ngo_ids, context="food")
     for it in items:
-        key = donor_of.get(it.id) if it.kind == "food" else it.id if it.kind == "ngo" else None
+        key = donor_of.get(it.id) if it.kind == "food" else it.id if it.kind in ("ngo", "recycler") else None
         b = rated.get(key) if key else None
         if b is not None:
             it.rating, it.rating_count = b.average, b.count

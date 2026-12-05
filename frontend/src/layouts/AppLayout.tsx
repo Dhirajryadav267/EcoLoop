@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Cpu,
   Globe,
+  History,
   Home,
   LogOut,
   Menu,
@@ -65,6 +66,7 @@ export function navFor(user: Me): NavGroup[] {
   if (ewaste.length) groups.push({ title: "E-waste", items: ewaste });
   if (has("volunteer") || has("ngo")) groups.push({ title: "Pickups", items: [{ to: "/pickups", label: "My pickups", icon: Truck }] });
   groups.push({ title: "You", items: [
+    { to: "/history", label: "History", icon: History },
     { to: "/notifications", label: "Notifications", icon: Bell },
     { to: "/account", label: "Account", icon: UserRound },
   ] });

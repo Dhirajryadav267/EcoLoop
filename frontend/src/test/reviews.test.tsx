@@ -44,7 +44,7 @@ describe("reviews", () => {
       } };
       if (url === "/reviews/organizations/o1") return { data: {
         subject: "organization", name: "Annapurna", rating: { average: 4.5, count: 2 }, distribution: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 },
-        reviews: [{ id: "x", rating: 5, comment: "Great team", reviewer_role: "donor", reviewer_name: "Meera", donation_title: "Rotis", created_at: now, mine: false }],
+        reviews: [{ id: "x", rating: 5, comment: "Great team", reviewer_role: "donor", reviewer_name: "Meera", item_title: "Rotis", context: "food", created_at: now, mine: false }],
       } };
       throw new AxiosError("unexpected GET " + url, "404");
     }) as typeof api.get);
@@ -78,7 +78,7 @@ describe("reviews", () => {
       if (url === "/food/donations/d1") return { data: requested };
       if (url === "/reviews/organizations/o1") return { data: {
         subject: "organization", name: "Annapurna", rating: { average: 4.5, count: 2 }, distribution: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 },
-        reviews: [{ id: "x", rating: 5, comment: "Great team", reviewer_role: "donor", reviewer_name: "Meera", donation_title: "Rotis", created_at: now, mine: false }],
+        reviews: [{ id: "x", rating: 5, comment: "Great team", reviewer_role: "donor", reviewer_name: "Meera", item_title: "Rotis", context: "food", created_at: now, mine: false }],
       } };
       throw new AxiosError("unexpected GET " + url, "404");
     }) as typeof api.get);

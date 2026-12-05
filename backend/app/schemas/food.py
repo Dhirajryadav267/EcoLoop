@@ -156,6 +156,7 @@ class TimelineEvent(BaseModel):
     action: str
     at: datetime
     note: str | None = None
+    by: str | None = Field(default=None, description="Who did it: an organization's name or the person's name; null for automatic steps")
 
 
 class DonationOut(BaseModel):

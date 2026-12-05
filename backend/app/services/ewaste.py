@@ -57,7 +57,7 @@ from app.schemas.ewaste import (
     RecyclerMatch,
     SchedulePickup,
 )
-from app.schemas.food import Party, TimelineEvent
+from app.schemas.food import Party, RatingBrief, TimelineEvent
 from app.schemas.onboarding import LocationOut
 from app.services import audit, rate_limit, storage, uploads
 from app.services.notifications import notify, org_owner
@@ -269,7 +269,14 @@ def recycler_matches(db: Session, user: User, request_id: uuid.UUID) -> list[Rec
                                  score=round(score, 3), eligible=in_range and not missing, reasons=reasons,
                                  missing_categories=missing))
     out.sort(key=lambda m: (not m.eligible, -m.score, m.distance_km))
-    return out[:15]
+    out = out[:15]
+    from app.services import reviews
+
+    rated = reviews.briefs(db, org_ids=[m.organization_id for m in out])
+    for m in out:
+        b = rated.get(m.organization_id)
+        m.rating = RatingBrief(average=b.average, count=b.count) if b else RatingBrief()
+    return out
 
 
 def choose_recycler(db: Session, user: User, request_id: uuid.UUID, org_id: uuid.UUID, client: Client) -> EwasteRequest:
@@ -437,8 +444,13 @@ def _party(db: Session, user_id: uuid.UUID | None) -> Party | None:
 def _timeline(db: Session, r: EwasteRequest) -> list[TimelineEvent]:
     rows = db.scalars(select(AuditLog).where(AuditLog.entity_type == ENTITY, AuditLog.entity_id == str(r.id))
                       .order_by(AuditLog.created_at)).all()
+    from app.services.history import actor_names
+
+    org = db.get(Organization, r.recycler_organization_id) if r.recycler_organization_id else None
+    names = actor_names(db, {row.actor_user_id for row in rows}, [org])
     return [TimelineEvent(action=row.action.removeprefix("ewaste."), at=row.created_at,
-                          note=(row.details or {}).get("reason") if row.details else None) for row in rows]
+                          note=(row.details or {}).get("reason") if row.details else None,
+                          by=names.get(row.actor_user_id) if row.actor_user_id else None) for row in rows]
 
 
 def to_out(db: Session, r: EwasteRequest, role: str, distance_from: tuple[float, float] | None = None,
@@ -476,7 +488,17 @@ def to_out(db: Session, r: EwasteRequest, role: str, distance_from: tuple[float,
                                notes=r.pickup.notes) if r.pickup else None,
         received_weight_kg=r.received_weight_kg, received_notes=r.received_notes, created_at=r.created_at,
         completed_at=r.completed_at, timeline=_timeline(db, r) if with_timeline else None,
+        recycler_rating=_rating(db, org_id=r.recycler_organization_id) if r.recycler_organization_id else None,
+        citizen_id=r.citizen_user_id if role in {"recycler", "admin"} else None,
+        citizen_rating=_rating(db, user_id=r.citizen_user_id) if role in {"recycler", "admin"} else None,
     )
+
+
+def _rating(db: Session, user_id: uuid.UUID | None = None, org_id: uuid.UUID | None = None) -> RatingBrief:
+    from app.services import reviews
+
+    b = reviews.brief_for_user(db, user_id, context="ewaste") if user_id else reviews.brief_for_org(db, org_id)  # type: ignore[arg-type]
+    return RatingBrief(average=b.average, count=b.count)
 
 
 def my_requests(db: Session, user: User) -> list[EwasteRequest]:

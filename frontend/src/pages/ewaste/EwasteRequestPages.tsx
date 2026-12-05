@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { EwasteReviews, RatingBadge } from "@/features/reviews/Reviews";
 import { EwasteNextStep } from "@/components/NextStep";
 import { Check, Cpu, Loader2, MapPin, Plus, Recycle, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
@@ -161,7 +162,9 @@ function ChooseRecycler({ r }: { r: EwasteRequest }) {
         {data?.map((m) => (
           <div key={m.organization_id} className={cn("rounded-md border p-3", !m.eligible && "opacity-70")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">{m.name} <span className="font-normal text-muted-foreground">· {m.city}</span></p>
+              <p className="flex flex-wrap items-center gap-x-2 font-medium">{m.name} <span className="font-normal text-muted-foreground">· {m.city}</span>
+                <RatingBadge rating={m.rating} subject={{ kind: "organization", id: m.organization_id }} />
+              </p>
               {m.eligible ? (
                 <Button size="sm" disabled={action.isPending} onClick={() => action.mutate({ path: `/ewaste/requests/${r.id}/recycler`, body: { organization_id: m.organization_id } })}>
                   Choose
@@ -249,6 +252,16 @@ function CitizenCancel({ r }: { r: EwasteRequest }) {
     </div>
   ) : (
     <Button variant="outline" onClick={() => setOpen(true)}>Cancel request…</Button>
+  );
+}
+
+function PartyCard({ title, p, rating }: { title: string; p: NonNullable<EwasteRequest["recycler"]>; rating: ReactNode }) {
+  return (
+    <div className="rounded-md border p-3">
+      <p className="text-xs text-muted-foreground">{title}</p>
+      <p className="flex flex-wrap items-center gap-x-2 font-medium">{p.name} {rating}</p>
+      {p.phone && <a className="text-primary underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a>}
+    </div>
   );
 }
 
@@ -342,19 +355,14 @@ export function EwasteRequestDetailPage() {
             <Card>
               <CardHeader><CardTitle className="text-base">Contact</CardTitle></CardHeader>
               <CardContent className="space-y-1 text-sm">
-                {[r.recycler && ["Recycler", r.recycler], r.citizen && ["Requester", r.citizen]].filter(Boolean).map((entry) => {
-                  const [title, p] = entry as [string, NonNullable<EwasteRequest["recycler"]>];
-                  return (
-                    <div key={title} className="rounded-md border p-3">
-                      <p className="text-xs text-muted-foreground">{title}</p>
-                      <p className="font-medium">{p.name}</p>
-                      {p.phone && <a className="text-primary underline" href={`tel:${p.phone.replace(/\s/g, "")}`}>{p.phone}</a>}
-                    </div>
-                  );
-                })}
+                {r.recycler && <PartyCard title="Recycler" p={r.recycler}
+                  rating={r.recycler_id ? <RatingBadge rating={r.recycler_rating} subject={{ kind: "organization", id: r.recycler_id }} /> : null} />}
+                {r.citizen && <PartyCard title="Requester" p={r.citizen}
+                  rating={r.citizen_id ? <RatingBadge rating={r.citizen_rating} subject={{ kind: "user", id: r.citizen_id, context: "ewaste" }} /> : null} />}
               </CardContent>
             </Card>
           )}
+          {r.status === "completed" && (r.viewer_role === "citizen" || r.viewer_role === "recycler" || r.viewer_role === "admin") && <EwasteReviews requestId={r.id} />}
           {r.timeline && (
             <Card>
               <CardHeader><CardTitle className="text-base">History</CardTitle></CardHeader>
@@ -364,6 +372,7 @@ export function EwasteRequestDetailPage() {
                     <li key={i} className="relative">
                       <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-forest-700" aria-hidden="true" />
                       <span className="font-medium">{EWASTE_TIMELINE[e.action] ?? e.action}</span>
+                      {e.by && <span> by {e.by}</span>}
                       <span className="text-muted-foreground"> · {formatDateTime(e.at)}</span>
                       {e.note && <p className="text-muted-foreground">{e.note}</p>}
                     </li>

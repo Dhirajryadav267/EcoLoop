@@ -1,9 +1,12 @@
-"""Ratings and reviews between food donors and NGOs.
+"""Ratings and reviews after completed work.
 
-After a donation is completed, each side may review the other once:
-the donor reviews the NGO that collected the food (an organization), and
-the NGO reviews the donor (a user). Admins can hide abusive reviews; hidden
-reviews no longer count towards averages.
+- Food: the donor reviews the NGO that collected the food (an organization)
+  and the NGO reviews the donor (a user).
+- E-waste: the citizen reviews the recycler (an organization) and the
+  recycler reviews the citizen (a user).
+
+Each side reviews once per donation or collection. Admins can hide abusive
+reviews; hidden reviews no longer count towards averages.
 """
 
 from __future__ import annotations
@@ -16,16 +19,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, UUIDPrimaryKeyMixin, utcnow
 
-REVIEWER_ROLES = ("donor", "ngo")
+REVIEWER_ROLES = ("donor", "ngo", "citizen", "recycler")
 
 
 class Review(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "reviews"
 
-    donation_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("food_donations.id", ondelete="CASCADE"), nullable=False)
+    # Exactly one context: a food donation or an e-waste collection.
+    donation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("food_donations.id", ondelete="CASCADE"))
+    ewaste_request_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("ewaste_requests.id", ondelete="CASCADE"))
     reviewer_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"))
-    reviewer_role: Mapped[str] = mapped_column(String(8), nullable=False)  # donor | ngo
-    # Exactly one subject: the donor (a user) or the NGO (an organization).
+    reviewer_role: Mapped[str] = mapped_column(String(8), nullable=False)  # donor | ngo | citizen | recycler
+    # Exactly one subject: a person (donor/citizen) or an organization (NGO/recycler).
     subject_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
     subject_organization_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("organizations.id", ondelete="CASCADE"))
     rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
@@ -36,9 +41,11 @@ class Review(UUIDPrimaryKeyMixin, Base):
 
     __table_args__ = (
         UniqueConstraint("donation_id", "reviewer_role"),
+        UniqueConstraint("ewaste_request_id", "reviewer_role"),
         CheckConstraint("rating BETWEEN 1 AND 5", name="rating_range"),
-        CheckConstraint("reviewer_role IN ('donor', 'ngo')", name="valid_reviewer_role"),
+        CheckConstraint("reviewer_role IN ('donor', 'ngo', 'citizen', 'recycler')", name="valid_reviewer_role"),
         CheckConstraint("(subject_user_id IS NULL) <> (subject_organization_id IS NULL)", name="one_subject"),
+        CheckConstraint("(donation_id IS NULL) <> (ewaste_request_id IS NULL)", name="one_context"),
     )
 
 
