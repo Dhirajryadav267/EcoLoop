@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.v1.router import api_router
@@ -24,9 +25,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
 
+    # With incomplete configuration the app still starts, so health endpoints
+    # (and the /status page) can say exactly what is missing. Every other
+    # endpoint answers 503 until the configuration is fixed.
     problems = settings.validate_for_runtime()
     if problems:
-        raise RuntimeError("Invalid configuration:\n- " + "\n- ".join(problems))
+        logger.error("Configuration incomplete; API is in degraded mode", extra={"problems": problems})
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -71,7 +75,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request_id = incoming if 0 < len(incoming) <= 64 and incoming.isascii() else uuid.uuid4().hex
         request.state.request_id = request_id
         started = time.perf_counter()
-        response = await call_next(request)
+        path = request.url.path
+        if problems and not (
+            path.startswith(f"{settings.API_V1_PREFIX}/health")
+            or path.startswith("/api/docs")
+            or path.startswith("/api/redoc")
+            or path == f"{settings.API_V1_PREFIX}/openapi.json"
+        ):
+            response: Response = JSONResponse(
+                {
+                    "error": {
+                        "code": "service_misconfigured",
+                        "message": "The service is not fully configured yet. See /status for details.",
+                        "request_id": request_id,
+                    }
+                },
+                status_code=503,
+            )
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         logger.info(

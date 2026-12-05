@@ -40,7 +40,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
-from app.db.session import engine  # noqa: E402
+from app.db.session import get_engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -50,6 +50,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 def _schema() -> Iterator[None]:
     import app.models  # noqa: F401
 
+    engine = get_engine()
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield

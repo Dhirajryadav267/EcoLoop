@@ -28,6 +28,7 @@ class ServicesResponse(BaseModel):
     """Which optional integrations are active. Booleans and provider names
     only; credential values are never included."""
 
+    configuration: ComponentHealth
     database: ComponentHealth
     database_backend: Literal["postgresql", "sqlite", "other"]
     storage: ComponentHealth

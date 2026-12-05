@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.main import create_app
 
 PG = "postgresql://u:p@aws-0-region.pooler.supabase.com:6543/postgres"
@@ -43,9 +44,24 @@ def test_production_accepts_complete_configuration() -> None:
     assert s.validate_for_runtime() == []
 
 
-def test_app_refuses_to_start_with_invalid_configuration() -> None:
-    with pytest.raises(RuntimeError, match="Invalid configuration"):
-        create_app(Settings(ENVIRONMENT="production", DATABASE_URL=PG))
+def test_missing_database_url_is_reported() -> None:
+    assert "DATABASE_URL is not set." in Settings(_env_file=None, DATABASE_URL="").validate_for_runtime()  # type: ignore[call-arg]
+
+
+def test_misconfigured_app_starts_degraded_and_explains_why() -> None:
+    settings = Settings(ENVIRONMENT="production", DATABASE_URL=PG, SECRET_KEY="short")
+    app = create_app(settings)
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app) as c:
+        # Health stays reachable and names the missing settings (never values).
+        services = c.get("/api/v1/health/services").json()
+        assert services["configuration"]["status"] == "unavailable"
+        assert "SECRET_KEY" in services["configuration"]["detail"]
+        assert c.get("/api/v1/health").status_code == 200
+        # Everything else is refused with a clear error.
+        res = c.get("/api/v1/anything")
+        assert res.status_code == 503
+        assert res.json()["error"]["code"] == "service_misconfigured"
 
 
 def test_null_pool_is_automatic_on_vercel() -> None:

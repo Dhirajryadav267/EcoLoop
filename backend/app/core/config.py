@@ -46,7 +46,7 @@ class Settings(BaseSettings):
 
     # --- Database: Supabase PostgreSQL (required) ---------------------------
     # Use the Supabase *transaction pooler* connection string (port 6543).
-    DATABASE_URL: str
+    DATABASE_URL: str = ""
     DATABASE_ECHO: bool = False
     # "null" opens a connection per request, which suits serverless functions
     # because Supabase's pooler does the pooling. "auto" = "null" on Vercel.
@@ -132,8 +132,10 @@ class Settings(BaseSettings):
     def validate_for_runtime(self) -> list[str]:
         """Return configuration problems that must block startup."""
         problems: list[str] = []
+        if not self.DATABASE_URL:
+            problems.append("DATABASE_URL is not set.")
         # SQLite exists only as a disposable database for the automated tests.
-        if self.is_sqlite and self.ENVIRONMENT != "test":
+        elif self.is_sqlite and self.ENVIRONMENT != "test":
             problems.append("DATABASE_URL must point to Supabase PostgreSQL.")
         if self.ENVIRONMENT == "production":
             if len(self.SECRET_KEY.get_secret_value()) < 32:
@@ -148,4 +150,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # DATABASE_URL comes from the environment
+    return Settings()

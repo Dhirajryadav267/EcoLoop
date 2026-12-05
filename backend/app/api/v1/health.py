@@ -4,11 +4,11 @@ import logging
 
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 
 from app import __version__
 from app.core.config import Settings, get_settings
-from app.db.session import get_db
+from app.core.errors import AppError
+from app.db.session import get_engine
 from app.schemas.health import (
     ComponentHealth,
     LivenessResponse,
@@ -20,10 +20,13 @@ router = APIRouter(prefix="/health", tags=["health"])
 logger = logging.getLogger(__name__)
 
 
-def _check_database(db: Session) -> ComponentHealth:
+def _check_database() -> ComponentHealth:
     try:
-        db.execute(text("SELECT 1"))
+        with get_engine().connect() as conn:
+            conn.execute(text("SELECT 1"))
         return ComponentHealth(status="ok")
+    except AppError as exc:  # DATABASE_URL missing
+        return ComponentHealth(status="not_configured", detail=exc.message)
     except Exception:  # noqa: BLE001 - any driver error means "not ready"
         logger.exception("Database health check failed")
         return ComponentHealth(status="unavailable", detail="Database is not reachable.")
@@ -48,25 +51,33 @@ def liveness(settings: Settings = Depends(get_settings)) -> LivenessResponse:
 @router.get(
     "/ready",
     response_model=ReadinessResponse,
-    summary="Readiness probe (checks database connectivity)",
+    summary="Readiness probe (checks configuration and database connectivity)",
     responses={503: {"model": ReadinessResponse}},
 )
-def readiness(response: Response, db: Session = Depends(get_db)) -> ReadinessResponse:
-    database = _check_database(db)
-    if database.status != "ok":
+def readiness(response: Response, settings: Settings = Depends(get_settings)) -> ReadinessResponse:
+    database = _check_database()
+    if database.status != "ok" or settings.validate_for_runtime():
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return ReadinessResponse(status="degraded", database=database)
     return ReadinessResponse(status="ok", database=database)
 
 
 @router.get("/services", response_model=ServicesResponse, summary="Integration status")
-def services(
-    db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
-) -> ServicesResponse:
-    dialect = db.get_bind().dialect.name
+def services(settings: Settings = Depends(get_settings)) -> ServicesResponse:
+    problems = settings.validate_for_runtime()
+    if settings.is_sqlite:
+        backend = "sqlite"
+    elif settings.DATABASE_URL.startswith("postgresql"):
+        backend = "postgresql"
+    else:
+        backend = "other"
     return ServicesResponse(
-        database=_check_database(db),
-        database_backend=dialect if dialect in ("postgresql", "sqlite") else "other",
+        # Problems name settings only (never values), so they are safe to show.
+        configuration=ComponentHealth(status="ok")
+        if not problems
+        else ComponentHealth(status="unavailable", detail=" ".join(problems)),
+        database=_check_database(),
+        database_backend=backend,
         storage=_configured(
             settings.storage_configured,
             "Supabase Storage is not configured, so photo and document uploads are off.",

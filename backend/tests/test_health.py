@@ -23,6 +23,7 @@ def test_readiness_reports_database_ok(client: TestClient) -> None:
 
 def test_services_reports_optional_integrations_off(client: TestClient) -> None:
     body = client.get("/api/v1/health/services").json()
+    assert body["configuration"]["status"] == "ok"
     assert body["database"]["status"] == "ok"
     for key in ("storage", "google_oauth", "nvidia_ai", "routing"):
         assert body[key]["status"] == "not_configured", key

@@ -6,6 +6,7 @@ export interface ComponentHealth {
 }
 
 export interface ServicesHealth {
+  configuration: ComponentHealth;
   database: ComponentHealth;
   database_backend: "postgresql" | "sqlite" | "other";
   storage: ComponentHealth;

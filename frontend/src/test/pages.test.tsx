@@ -11,6 +11,7 @@ const ok = { status: "ok", detail: null } as const;
 const off = (detail: string) => ({ status: "not_configured", detail }) as const;
 
 const HEALTH: ServicesHealth = {
+  configuration: ok,
   database: ok,
   database_backend: "postgresql",
   storage: ok,
@@ -40,7 +41,7 @@ describe("status page", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Checking services");
     expect(await screen.findByText("Database")).toBeInTheDocument();
-    expect(screen.getAllByText("Operational")).toHaveLength(3);
+    expect(screen.getAllByText("Operational")).toHaveLength(4);
     expect(screen.getAllByText("Not enabled")).toHaveLength(3);
     expect(screen.getByText("AI assistance is off.")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/health/services");

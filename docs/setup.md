@@ -65,7 +65,7 @@ On every push to `main`, the workflow in [.github/workflows/ci.yml](../.github/w
 
 `CORS_ORIGINS` isn't needed on Vercel because the site and API share one domain. Vercel sets `VERCEL=1` itself, which makes the API open one database connection per request so that Supabase's pooler can manage connections.
 
-The API refuses to start in production if `SECRET_KEY`, the database or Supabase Storage is misconfigured. The reason appears in Vercel's function logs.
+If `SECRET_KEY`, the database or Supabase Storage is missing or misconfigured, the API starts in a degraded mode: the **Server configuration** row on `/status` names the missing settings (never their values), and every other endpoint answers `503` until you fix them and redeploy.
 
 ## 4. Verify the deployment
 

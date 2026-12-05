@@ -8,6 +8,7 @@ import { errorMessage } from "@/services/api";
 import type { ComponentHealth, ServicesHealth } from "@/types/health";
 
 const ROWS: { key: keyof Omit<ServicesHealth, "database_backend">; label: string; required: boolean }[] = [
+  { key: "configuration", label: "Server configuration", required: true },
   { key: "database", label: "Database", required: true },
   { key: "storage", label: "File storage", required: true },
   { key: "google_oauth", label: "Google Sign-In", required: false },

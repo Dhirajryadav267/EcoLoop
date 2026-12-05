@@ -1,13 +1,19 @@
-"""Database engine and session management."""
+"""Database engine and session management.
+
+The engine is created lazily on first use, so the app can start (and report
+what is missing on its health endpoints) even when DATABASE_URL is not set.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from functools import lru_cache
 
 from sqlalchemy import Engine, NullPool, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
+from app.core.errors import AppError
 
 
 def build_engine(url: str, echo: bool = False, null_pool: bool = False) -> Engine:
@@ -38,14 +44,22 @@ def build_engine(url: str, echo: bool = False, null_pool: bool = False) -> Engin
     return engine
 
 
-_settings = get_settings()
-engine = build_engine(_settings.DATABASE_URL, _settings.DATABASE_ECHO, _settings.use_null_pool)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+@lru_cache
+def get_engine() -> Engine:
+    settings = get_settings()
+    if not settings.DATABASE_URL:
+        raise AppError(503, "database_not_configured", "The database is not configured.")
+    return build_engine(settings.DATABASE_URL, settings.DATABASE_ECHO, settings.use_null_pool)
+
+
+@lru_cache
+def _session_factory() -> sessionmaker[Session]:
+    return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 
 def get_db() -> Iterator[Session]:
     """FastAPI dependency yielding a session that is always closed."""
-    db = SessionLocal()
+    db = _session_factory()()
     try:
         yield db
     finally:
