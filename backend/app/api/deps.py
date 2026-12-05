@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -20,7 +20,11 @@ from app.models.enums import Role
 from app.models.identity import User
 from app.services.auth import Client, load_user
 
-_bearer = HTTPBearer(auto_error=False)
+_bearer = HTTPBearer(auto_error=False, description="Paste an access token (from POST /api/v1/auth/token or /auth/login).")
+# Documents the email + password option in the docs' Authorize dialog. It reads the same
+# Authorization header, so it never changes how requests are authenticated.
+_password_flow = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False,
+                                      description="Sign in with your EcoLoop email (as username) and password.")
 
 
 def get_client(request: Request) -> Client:
@@ -43,6 +47,7 @@ def _authenticate(credentials: HTTPAuthorizationCredentials | None, db: Session)
 
 def get_user_allowing_pending(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    _docs_password_flow: str | None = Depends(_password_flow),
     db: Session = Depends(get_db),
 ) -> User:
     """Signed-in user, even if they still must change a bootstrap password or

@@ -58,6 +58,10 @@ describe("dashboard live feed", () => {
     expect(screen.queryByRole("link", { name: /Old laptop/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Veg biryani/ })).toBeInTheDocument();
 
+    const calls = vi.mocked(api.get).mock.calls.filter(([u]) => u === "/feed/nearby").length;
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await vi.waitFor(() => expect(vi.mocked(api.get).mock.calls.filter(([u]) => u === "/feed/nearby").length).toBe(calls + 1));
+
     await userEvent.click(screen.getByRole("tab", { name: "E-waste" }));
     expect(screen.queryByRole("link", { name: /Veg biryani/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Old laptop/ })).toBeInTheDocument();

@@ -230,6 +230,17 @@ def register(db: Session, email: str, password: str, full_name: str, client: Cli
 
 
 def login(db: Session, email: str, password: str, client: Client) -> IssuedSession:
+    return issue_session(db, authenticate_password(db, email, password, client, method="password"), client)
+
+
+def issue_api_token(db: Session, email: str, password: str, client: Client) -> tuple[str, int]:
+    """Access token only (no refresh cookie or session), for API clients and the docs."""
+    user = authenticate_password(db, email, password, client, method="api_token")
+    db.commit()
+    return create_access_token(user.id)
+
+
+def authenticate_password(db: Session, email: str, password: str, client: Client, *, method: str) -> User:
     user = get_user_by_email(db, email)
     if user is None or not verify_password(password, user.password_hash):
         if user is not None:
@@ -249,8 +260,8 @@ def login(db: Session, email: str, password: str, client: Client) -> IssuedSessi
     if password_needs_rehash(user.password_hash):  # type: ignore[arg-type]
         user.password_hash = hash_password(password)
     audit.record(db, "auth.login", actor_id=user.id, entity_type="user", entity_id=user.id,
-                 details={"method": "password"}, ip=client.ip)
-    return issue_session(db, user, client)
+                 details={"method": method}, ip=client.ip)
+    return user
 
 
 def change_password(db: Session, user: User, current: str | None, new: str, client: Client) -> None:

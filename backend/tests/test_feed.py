@@ -71,5 +71,34 @@ def test_ewaste_is_private_to_owner(client: TestClient, fake_storage) -> None:  
     assert client.get("/api/v1/feed/nearby?kinds=ewaste", headers=other).json()["items"] == []
 
 
+def test_open_ewaste_reaches_nearby_recyclers_and_admins(client: TestClient, db, fake_storage) -> None:  # type: ignore[no-untyped-def]
+    from datetime import UTC, datetime, timedelta
+
+    from app.services import auth as auth_service
+    from tests.helpers import LOCATION
+
+    citizen = make_user(client, "citizen@example.org", ["citizen"])
+    recycler = make_user(client, "recycler@example.org", ["recycler"])
+    far_recycler = make_user(client, "far-recycler@example.org", ["recycler"], location=FAR_LOCATION)
+    admin = make_user(client, "root@example.org", ["citizen"])
+    auth_service.ensure_admin(db, "root@example.org", None)
+    db.execute(update(Organization).values(verification_status="verified"))
+    db.commit()
+    fid = photo(client, citizen, fake_storage, "ewaste_photo")
+    now = datetime.now(UTC)
+    created = client.post("/api/v1/ewaste/requests", headers=citizen, json={
+        "items": [{"photo_file_id": fid, "confirmed_category": "laptops", "quantity": 1}], "pickup_location": LOCATION,
+        "preferred_from": (now + timedelta(hours=2)).isoformat(), "preferred_to": (now + timedelta(days=1)).isoformat()})
+    assert created.status_code == 201, created.text
+
+    seen = client.get("/api/v1/feed/nearby?kinds=ewaste", headers=recycler).json()["items"]
+    assert len(seen) == 1 and seen[0]["image_url"] and seen[0]["approximate"] is True and seen[0]["link"] is None
+    assert seen[0]["subtitle"].endswith("open request")
+    assert client.get("/api/v1/feed/nearby?kinds=ewaste", headers=far_recycler).json()["items"] == []
+
+    as_admin = client.get("/api/v1/feed/nearby?kinds=ewaste", headers=admin).json()["items"]
+    assert len(as_admin) == 1 and as_admin[0]["approximate"] is False and as_admin[0]["link"].startswith("/ewaste/requests/")
+
+
 def test_feed_needs_location_and_sign_in(client: TestClient) -> None:
     assert client.get("/api/v1/feed/nearby").status_code == 401

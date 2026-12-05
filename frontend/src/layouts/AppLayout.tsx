@@ -71,7 +71,7 @@ export function navFor(user: Me): NavGroup[] {
       { to: "/admin", label: "Admin overview", icon: ShieldCheck },
       { to: "/admin/verifications", label: "Partner verification", icon: ClipboardList },
       { to: "/status", label: "Platform status", icon: Activity },
-      { to: "/api/docs", label: "API documentation", icon: BookOpen, external: true },
+      { to: "/admin/api-docs", label: "API documentation", icon: BookOpen },
     ] });
   }
   return groups;

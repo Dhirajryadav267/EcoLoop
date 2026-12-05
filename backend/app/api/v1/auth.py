@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Form, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     SessionResponse,
 )
+from app.schemas.common import normalise_email
 from app.services import auth as auth_service
 from app.schemas.onboarding import AddRolesRequest, OnboardingRequest
 from app.services import audit, google_oauth, rate_limit
@@ -83,6 +84,36 @@ def login(
     rate_limit.hit(db, f"login:email:{body.email}", limit=10, window_seconds=900)
     session = auth_service.login(db, body.email, body.password, client)
     return _session_response(session, response, settings)
+
+
+class ApiToken(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+@router.post(
+    "/token", response_model=ApiToken, summary="Get an API access token with email and password",
+    description=(
+        "For API clients and this documentation's **Authorize** button. Send the account's email as `username` "
+        "and its password as form fields. Returns a short-lived bearer token; send it as "
+        "`Authorization: Bearer <token>`. No refresh cookie or browser session is created, so this never signs "
+        "anyone out of the app. Accounts that sign in only with Google have no password; set one from Account first."
+    ),
+)
+def api_token(
+    username: str = Form(..., max_length=320, description="Account email"),
+    password: str = Form(..., max_length=128),
+    db: Session = Depends(get_db), client: Client = Depends(get_client),
+) -> ApiToken:
+    try:
+        email = normalise_email(username)
+    except ValueError:
+        raise AppError(401, "invalid_credentials", "Incorrect email or password.") from None
+    rate_limit.hit(db, f"login:ip:{client.ip}", limit=50, window_seconds=900)
+    rate_limit.hit(db, f"login:email:{email}", limit=10, window_seconds=900)
+    token, lifetime = auth_service.issue_api_token(db, email, password, client)
+    return ApiToken(access_token=token, expires_in=lifetime)
 
 
 @router.post("/refresh", response_model=SessionResponse, summary="Rotate the refresh cookie and get a new access token")

@@ -2,9 +2,10 @@
 
 - food:     open donations nearby, with photos; approximate location for
             anyone but the donor (only verified NGOs can request them).
-- ewaste:   the citizen's own collections, or a recycler's assigned ones.
-            E-waste photos are never shown to anyone else (they're often
-            taken inside people's homes).
+- ewaste:   the citizen's own collections; for verified recyclers, the ones
+            assigned to them plus open, unassigned requests nearby (approximate
+            location); admins see every active request nearby. Other citizens
+            never see someone else's e-waste (photos are often taken at home).
 - partners: verified NGOs and recyclers nearby (business addresses).
 """
 
@@ -27,7 +28,7 @@ from app.models.catalog import OrganizationKind, VerificationStatus
 from app.models.ewaste import EwasteCategoryRow, EwasteRequest, EwasteStatus
 from app.models.files import StoredFile
 from app.models.food import OPEN_STATUSES, FoodCategoryRow, FoodDonation
-from app.models.identity import User
+from app.models.identity import Role, User
 from app.models.organization import Organization
 from app.services import food as food_service
 from app.services import uploads
@@ -37,6 +38,8 @@ router = APIRouter(prefix="/feed", tags=["feed"])
 
 Kind = Literal["food", "ewaste", "partners"]
 ACTIVE_EWASTE = [s.value for s in EwasteStatus if s not in (EwasteStatus.COMPLETED, EwasteStatus.CANCELLED)]
+# Requests no recycler has taken yet; nearby verified recyclers may see these.
+UNASSIGNED_EWASTE = [EwasteStatus.REQUESTED.value, EwasteStatus.AI_CLASSIFIED.value, EwasteStatus.USER_CONFIRMED.value]
 
 
 class FeedItem(BaseModel):
@@ -121,14 +124,25 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
         labels = {r.slug: r.label for r in db.scalars(select(EwasteCategoryRow))}
         recycler_ids = [o.id for o in user.organizations if o.kind == OrganizationKind.RECYCLER.value
                         and o.verification_status == VerificationStatus.VERIFIED.value]
+        is_admin = Role.ADMIN in user.role_set
+        nearby_area = (EwasteRequest.latitude.between(lat0, lat1) & EwasteRequest.longitude.between(lon0, lon1))
         cond = EwasteRequest.citizen_user_id == user.id
         if recycler_ids:
-            cond = cond | EwasteRequest.recycler_organization_id.in_(recycler_ids)
+            cond = (cond | EwasteRequest.recycler_organization_id.in_(recycler_ids)
+                    | (EwasteRequest.recycler_organization_id.is_(None) & EwasteRequest.status.in_(UNASSIGNED_EWASTE) & nearby_area))
+        if is_admin:
+            cond = cond | nearby_area
         reqs = db.scalars(select(EwasteRequest).where(cond, EwasteRequest.status.in_(ACTIVE_EWASTE))
-                          .options(selectinload(EwasteRequest.items)).order_by(EwasteRequest.created_at.desc()).limit(40)).all()
+                          .options(selectinload(EwasteRequest.items)).order_by(EwasteRequest.created_at.desc()).limit(60)).all()
         for r in reqs:
             own = r.citizen_user_id == user.id
-            exact = own or r.status != EwasteStatus.MATCHED.value
+            assigned = r.recycler_organization_id is not None and r.recycler_organization_id in recycler_ids
+            if not own and not assigned and haversine_km(lat, lon, r.latitude, r.longitude) > radius_km:
+                continue
+            # Exact address only for the owner, admins, and a recycler that has accepted the job.
+            exact = own or is_admin or (assigned and r.status != EwasteStatus.MATCHED.value)
+            can_open = own or assigned or is_admin
+            who = "your request" if own else "assigned to you" if assigned else "open request" if not is_admin else "citizen request"
             first = r.items[0] if r.items else None
             if first and first.photo_file_id:
                 f = db.get(StoredFile, first.photo_file_id)
@@ -137,11 +151,11 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
             what = ", ".join(f"{it.quantity} × {labels.get(it.confirmed_category, it.confirmed_category)}" for it in r.items[:3])
             items.append(FeedItem(
                 kind="ewaste", id=r.id, title=what or "E-waste collection",
-                subtitle=f"{r.city} · {'your request' if own else 'assigned to you'}",
+                subtitle=f"{r.city} · {who}",
                 image_url=str(first.photo_file_id) if first and first.photo_file_id else None,
                 latitude=r.latitude if exact else approximate(r.latitude), longitude=r.longitude if exact else approximate(r.longitude),
                 approximate=not exact, distance_km=dist(r.latitude, r.longitude), status=r.status,
-                link=f"/ewaste/requests/{r.id}", mine=own, created_at=r.created_at,
+                link=f"/ewaste/requests/{r.id}" if can_open else None, mine=own, created_at=r.created_at,
             ))
 
     if "partners" in kinds:

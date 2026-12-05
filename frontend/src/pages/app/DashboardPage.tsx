@@ -9,12 +9,13 @@ import {
   MapPin,
   PlusCircle,
   Recycle,
+  RefreshCw,
   Search,
   ShieldCheck,
   Truck,
   UtensilsCrossed,
 } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
@@ -125,16 +126,22 @@ function useAttention(user: Me) {
 }
 
 // --- Live near you -----------------------------------------------------------------------------
+function CardShell({ link, children }: { link: string | null; children: ReactNode }) {
+  const cls = "group block overflow-hidden rounded-xl border bg-background transition-shadow hover:shadow-md";
+  return link ? <Link to={link} className={cls}>{children}</Link> : <div className={cls}>{children}</div>;
+}
+
 function LiveNearYou() {
   const [filter, setFilter] = useState<Filter>("both");
   const [showPartners, setShowPartners] = useState(true);
   const [radius, setRadius] = useState(25);
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, error, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ["feed", radius],
     queryFn: async () => (await api.get<{ origin: [number, number]; items: FeedItem[] }>("/feed/nearby", {
       params: { radius_km: radius }, paramsSerializer: { indexes: null },
     })).data,
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
 
   const items = useMemo(() => (data?.items ?? []).filter((i) => {
@@ -152,7 +159,10 @@ function LiveNearYou() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="live-title" className="font-display text-2xl font-semibold text-forest-950">Live near you</h2>
-          <p className="text-sm text-muted-foreground">What's happening within {radius} km. Distances are straight-line.</p>
+          <p className="text-sm text-muted-foreground">
+            What's happening within {radius} km. Distances are straight-line.
+            {dataUpdatedAt > 0 && <> Updated {new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</>}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div role="tablist" aria-label="Show" className="inline-flex rounded-full border bg-background p-1">
@@ -166,6 +176,10 @@ function LiveNearYou() {
           <select aria-label="Distance" value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="h-9 rounded-full border bg-background px-3 text-sm">
             {[5, 10, 25, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
           </select>
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={() => void refetch()} disabled={isFetching} aria-label="Refresh">
+            <RefreshCw className={cn("size-4", isFetching && "animate-spin")} aria-hidden="true" />
+            <span className="hidden sm:inline">{isFetching ? "Refreshing…" : "Refresh"}</span>
+          </Button>
           <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <input type="checkbox" className="size-4 accent-forest-700" checked={showPartners} onChange={(e) => setShowPartners(e.target.checked)} /> Partners
           </label>
@@ -180,6 +194,12 @@ function LiveNearYou() {
         </div>
       )}
 
+      {filter !== "food" && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          E-waste requests are private: you see your own, recyclers see open requests near them (approximate location) and the ones assigned to them.
+        </p>
+      )}
+
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="order-2 lg:order-1">
           {isPending && <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Looking around…</p>}
@@ -187,7 +207,7 @@ function LiveNearYou() {
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
               <MapPin className="mx-auto size-7" aria-hidden="true" />
               <p className="mt-2 font-medium text-foreground">Nothing open nearby right now</p>
-              <p className="mt-1">New donations and your collections show up here as they happen.</p>
+              <p className="mt-1">New food donations nearby and your own collections show up here. Tap Refresh to check again.</p>
             </div>
           )}
           <ul className="grid max-h-[34rem] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -195,7 +215,7 @@ function LiveNearYou() {
               const meta = KIND_META[i.kind];
               return (
                 <li key={`${i.kind}-${i.id}`}>
-                  <Link to={i.link ?? "#"} className="group block overflow-hidden rounded-xl border bg-background transition-shadow hover:shadow-md">
+                  <CardShell link={i.link}>
                     <div className="relative aspect-[16/10] bg-muted">
                       {i.image_url ? (
                         <img src={i.image_url} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -216,7 +236,7 @@ function LiveNearYou() {
                         {i.status && <span className="capitalize">{i.status.replace(/_/g, " ")}</span>}
                       </p>
                     </div>
-                  </Link>
+                  </CardShell>
                 </li>
               );
             })}

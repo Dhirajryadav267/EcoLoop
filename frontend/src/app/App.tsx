@@ -6,6 +6,7 @@ import { ScrollToHash } from "@/app/ScrollToHash";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { FullPageSpinner, RedirectIfAuthenticated, RequireAuth } from "@/features/auth/RequireAuth";
 import { AppLayout } from "@/layouts/AppLayout";
+import { ApiDocsPage } from "@/pages/app/ApiDocsPage";
 import { PublicLayout } from "@/layouts/PublicLayout";
 import { DashboardPage } from "@/pages/app/DashboardPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
@@ -77,6 +78,7 @@ export function AppRoutes() {
         <Route path="admin" element={<RequireAuth role="admin"><AdminPage /></RequireAuth>} />
         <Route path="admin/verifications" element={<RequireAuth role="admin"><AdminVerificationsPage /></RequireAuth>} />
         <Route path="status" element={<RequireAuth role="admin"><StatusPage /></RequireAuth>} />
+        <Route path="admin/api-docs" element={<RequireAuth role="admin"><ApiDocsPage /></RequireAuth>} />
       </Route>
     </Routes>
     </Suspense>

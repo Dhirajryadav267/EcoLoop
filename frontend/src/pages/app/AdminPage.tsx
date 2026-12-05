@@ -517,7 +517,7 @@ export function AdminPage() {
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link to="/admin/verifications">Partner verification</Link></Button>
           <Button asChild variant="outline"><Link to="/status">Platform status</Link></Button>
-          <Button asChild variant="outline"><a href="/api/docs" target="_blank" rel="noreferrer">API documentation</a></Button>
+          <Button asChild variant="outline"><Link to="/admin/api-docs">API documentation</Link></Button>
         </div>
       </div>
       <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">

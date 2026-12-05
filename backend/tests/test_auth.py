@@ -272,3 +272,26 @@ def test_bootstrap_without_password_for_new_account_fails(db) -> None:  # type: 
     with pytest.raises(AppError):
         auth_service.ensure_admin(db, "new-admin@example.org", None)
     assert db.scalar(select(User).where(User.email == "new-admin@example.org")) is None
+
+
+def test_api_token_with_email_and_password(client: TestClient) -> None:
+    client.post("/api/v1/auth/register", json={"email": "api@example.org", "password": "green-planet-42", "full_name": "Api"})
+    client.cookies.clear()
+    res = client.post("/api/v1/auth/token", data={"username": " API@example.org ", "password": "green-planet-42"})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["token_type"] == "bearer" and body["expires_in"] > 0
+    assert "set-cookie" not in res.headers  # no browser session is created
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert me.status_code == 200 and me.json()["email"] == "api@example.org"
+
+    bad = client.post("/api/v1/auth/token", data={"username": "api@example.org", "password": "wrong-password-1"})
+    assert bad.status_code == 401 and bad.json()["error"]["code"] == "invalid_credentials"
+
+
+def test_docs_offer_bearer_and_password_sign_in(client: TestClient) -> None:
+    schemes = client.get("/api/v1/openapi.json").json()["components"]["securitySchemes"]
+    kinds = {v["type"] for v in schemes.values()}
+    assert kinds == {"http", "oauth2"}
+    flow = next(v for v in schemes.values() if v["type"] == "oauth2")["flows"]["password"]
+    assert flow["tokenUrl"] == "/api/v1/auth/token"
