@@ -14,8 +14,9 @@ import {
   ShieldCheck,
   Truck,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
-import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
@@ -49,6 +50,7 @@ interface FeedItem {
   mine: boolean;
   created_at: string | null;
   deadline: string | null;
+  author?: string | null;
 }
 
 type Filter = "both" | "food" | "ewaste";
@@ -126,20 +128,74 @@ function useAttention(user: Me) {
 }
 
 // --- Live near you -----------------------------------------------------------------------------
-function CardShell({ link, children }: { link: string | null; children: ReactNode }) {
-  const cls = "group block overflow-hidden rounded-xl border bg-background transition-shadow hover:shadow-md";
-  return link ? <Link to={link} className={cls}>{children}</Link> : <div className={cls}>{children}</div>;
+function CardShell({ link, onPreview, label, children }: { link: string | null; onPreview: () => void; label: string; children: ReactNode }) {
+  const cls = "group block w-full overflow-hidden rounded-xl border bg-background text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  return link ? <Link to={link} className={cls}>{children}</Link> : (
+    <button type="button" className={cls} onClick={onPreview} aria-label={`Preview: ${label}`}>{children}</button>
+  );
+}
+
+/** Read-only look at a post the viewer isn't part of (approximate area, no contacts). */
+function PostPreview({ item, onClose }: { item: FeedItem; onClose: () => void }) {
+  const { user } = useAuth();
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const meta = KIND_META[item.kind];
+  const isRecycler = user?.roles.includes("recycler");
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="preview-title" onClick={(e) => e.stopPropagation()}
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-card shadow-2xl sm:max-w-lg sm:rounded-2xl">
+        <div className="relative aspect-[16/10] bg-muted">
+          {item.image_url ? <img src={item.image_url} alt={item.title} className="size-full object-cover" /> : (
+            <div className="flex size-full items-center justify-center bg-gradient-to-br from-orange-50 to-amber-100"><meta.icon className="size-14 text-forest-800/40" aria-hidden="true" /></div>
+          )}
+          <span className={cn("absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-xs font-semibold", meta.chip)}>{meta.label}</span>
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"><X className="size-4" /></button>
+        </div>
+        <div className="space-y-3 p-5">
+          <div>
+            <h3 id="preview-title" className="font-display text-xl font-semibold text-forest-950">{item.title}</h3>
+            <p className="text-sm text-muted-foreground">{item.subtitle}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            {item.author && <div><dt className="text-xs text-muted-foreground">Posted by</dt><dd className="font-medium">{item.author}</dd></div>}
+            {item.created_at && <div><dt className="text-xs text-muted-foreground">Posted</dt><dd className="font-medium">{relative(item.created_at)}</dd></div>}
+            {item.distance_km != null && <div><dt className="text-xs text-muted-foreground">Distance</dt><dd className="font-medium">about {item.distance_km} km</dd></div>}
+            {item.status && <div><dt className="text-xs text-muted-foreground">Status</dt><dd className="font-medium capitalize">{item.status.replace(/_/g, " ")}</dd></div>}
+          </dl>
+          <p className="flex items-start gap-1.5 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            The map shows an approximate area. The exact address and contact details are shared only with the recycler handling this collection.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {isRecycler ? (
+              <Button asChild><Link to="/ewaste/recycler">Open collection requests</Link></Button>
+            ) : item.kind === "ewaste" && user?.roles.includes("citizen") ? (
+              <Button asChild><Link to="/ewaste/requests/new">Recycle your own e-waste</Link></Button>
+            ) : null}
+            <Button variant="outline" onClick={onClose}>Close</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function LiveNearYou() {
   const [filter, setFilter] = useState<Filter>("both");
   const [showPartners, setShowPartners] = useState(true);
-  const [radius, setRadius] = useState(25);
+  const [radius, setRadius] = useState<number>(25); // 0 = everywhere
+  const [preview, setPreview] = useState<FeedItem | null>(null);
   const { data, isPending, error, refetch, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ["feed", radius],
     queryFn: async () => (await api.get<{ origin: [number, number]; items: FeedItem[] }>("/feed/nearby", {
-      params: { radius_km: radius }, paramsSerializer: { indexes: null },
+      params: radius ? { radius_km: radius } : { everywhere: true }, paramsSerializer: { indexes: null },
     })).data,
+    staleTime: 0, // always reload on open, so a post made a moment ago shows up
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
@@ -156,11 +212,12 @@ function LiveNearYou() {
 
   return (
     <section aria-labelledby="live-title" className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
+      {preview && <PostPreview item={preview} onClose={() => setPreview(null)} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="live-title" className="font-display text-2xl font-semibold text-forest-950">Live near you</h2>
           <p className="text-sm text-muted-foreground">
-            What's happening within {radius} km. Distances are straight-line.
+            {radius ? <>Open posts within {radius} km. Distances are straight-line.</> : <>The latest open posts everywhere on EcoLoop.</>}
             {dataUpdatedAt > 0 && <> Updated {new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</>}
           </p>
         </div>
@@ -174,7 +231,8 @@ function LiveNearYou() {
             ))}
           </div>
           <select aria-label="Distance" value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="h-9 rounded-full border bg-background px-3 text-sm">
-            {[5, 10, 25, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
+            {[5, 10, 25, 50, 100].map((r) => <option key={r} value={r}>{r} km</option>)}
+            <option value={0}>Everywhere</option>
           </select>
           <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={() => void refetch()} disabled={isFetching} aria-label="Refresh">
             <RefreshCw className={cn("size-4", isFetching && "animate-spin")} aria-hidden="true" />
@@ -194,11 +252,10 @@ function LiveNearYou() {
         </div>
       )}
 
-      {filter !== "food" && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          E-waste requests are private: you see your own, recyclers see open requests near them (approximate location) and the ones assigned to them.
-        </p>
-      )}
+      <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
+        <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+        Everyone on EcoLoop sees open posts with an approximate area. Exact addresses and contact details are shared only with the people taking part.
+      </p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="order-2 lg:order-1">
@@ -206,8 +263,8 @@ function LiveNearYou() {
           {data && listed.length === 0 && (
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
               <MapPin className="mx-auto size-7" aria-hidden="true" />
-              <p className="mt-2 font-medium text-foreground">Nothing open nearby right now</p>
-              <p className="mt-1">New food donations nearby and your own collections show up here. Tap Refresh to check again.</p>
+              <p className="mt-2 font-medium text-foreground">{radius ? "Nothing open nearby right now" : "Nothing open on EcoLoop right now"}</p>
+              <p className="mt-1">New posts show up here automatically. {radius ? <>Try a larger distance or <button type="button" className="font-medium text-forest-700 underline" onClick={() => setRadius(0)}>see everywhere</button>.</> : "Tap Refresh to check again."}</p>
             </div>
           )}
           <ul className="grid max-h-[34rem] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -215,7 +272,7 @@ function LiveNearYou() {
               const meta = KIND_META[i.kind];
               return (
                 <li key={`${i.kind}-${i.id}`}>
-                  <CardShell link={i.link}>
+                  <CardShell link={i.link} onPreview={() => setPreview(i)} label={i.title}>
                     <div className="relative aspect-[16/10] bg-muted">
                       {i.image_url ? (
                         <img src={i.image_url} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
@@ -230,6 +287,13 @@ function LiveNearYou() {
                     <div className="p-3">
                       <p className="line-clamp-1 font-medium">{i.title}</p>
                       <p className="line-clamp-1 text-xs text-muted-foreground">{i.subtitle}</p>
+                      {(i.author || i.created_at) && (
+                        <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                          {i.author && <>by <span className="font-medium text-foreground">{i.author}</span></>}
+                          {i.author && i.created_at && " · "}
+                          {i.created_at && relative(i.created_at)}
+                        </p>
+                      )}
                       <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                         {i.distance_km != null && <span className="inline-flex items-center gap-1"><MapPin className="size-3" aria-hidden="true" />{i.distance_km} km</span>}
                         {i.deadline && <span className="inline-flex items-center gap-1"><Clock className="size-3" aria-hidden="true" />pickup by {relative(i.deadline)}</span>}

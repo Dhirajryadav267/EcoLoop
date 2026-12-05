@@ -4,6 +4,9 @@
   "installCommand": "npm ci --prefix frontend",
   "buildCommand": "npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
+  "regions": [
+    "sin1"
+  ],
   "functions": {
     "api/index.py": {
       "maxDuration": 30,

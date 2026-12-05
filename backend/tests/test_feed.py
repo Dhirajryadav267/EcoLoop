@@ -54,7 +54,7 @@ def test_feed_shows_nearby_food_with_photos_and_partners(client: TestClient, db,
     assert mine["mine"] is True and mine["approximate"] is False
 
 
-def test_ewaste_is_private_to_owner(client: TestClient, fake_storage) -> None:  # type: ignore[no-untyped-def]
+def test_ewaste_is_visible_to_everyone_with_limited_detail(client: TestClient, fake_storage) -> None:  # type: ignore[no-untyped-def]
     from datetime import UTC, datetime, timedelta
 
     from tests.helpers import LOCATION
@@ -67,11 +67,15 @@ def test_ewaste_is_private_to_owner(client: TestClient, fake_storage) -> None:  
         "items": [{"photo_file_id": fid, "confirmed_category": "laptops", "quantity": 1}], "pickup_location": LOCATION,
         "preferred_from": (now + timedelta(hours=2)).isoformat(), "preferred_to": (now + timedelta(days=1)).isoformat()})
     own = [i for i in client.get("/api/v1/feed/nearby?kinds=ewaste", headers=citizen).json()["items"]]
-    assert len(own) == 1 and own[0]["image_url"] and own[0]["mine"] is True
-    assert client.get("/api/v1/feed/nearby?kinds=ewaste", headers=other).json()["items"] == []
+    assert len(own) == 1 and own[0]["image_url"] and own[0]["mine"] is True and own[0]["author"] == "You"
+    assert own[0]["approximate"] is False and own[0]["link"]
+    # Another member sees the post and photo, but only an approximate area, no link and a first name.
+    seen = client.get("/api/v1/feed/nearby?kinds=ewaste", headers=other).json()["items"]
+    assert len(seen) == 1 and seen[0]["image_url"] and seen[0]["mine"] is False
+    assert seen[0]["approximate"] is True and seen[0]["link"] is None and seen[0]["author"] == "Asha"
 
 
-def test_open_ewaste_reaches_nearby_recyclers_and_admins(client: TestClient, db, fake_storage) -> None:  # type: ignore[no-untyped-def]
+def test_ewaste_for_recyclers_admins_and_everywhere(client: TestClient, db, fake_storage) -> None:  # type: ignore[no-untyped-def]
     from datetime import UTC, datetime, timedelta
 
     from app.services import auth as auth_service
@@ -93,8 +97,11 @@ def test_open_ewaste_reaches_nearby_recyclers_and_admins(client: TestClient, db,
 
     seen = client.get("/api/v1/feed/nearby?kinds=ewaste", headers=recycler).json()["items"]
     assert len(seen) == 1 and seen[0]["image_url"] and seen[0]["approximate"] is True and seen[0]["link"] is None
-    assert seen[0]["subtitle"].endswith("open request")
+    assert seen[0]["subtitle"].endswith("for recycling")
     assert client.get("/api/v1/feed/nearby?kinds=ewaste", headers=far_recycler).json()["items"] == []
+    # "Everywhere" ignores distance.
+    anywhere = client.get("/api/v1/feed/nearby?kinds=ewaste&everywhere=true", headers=far_recycler).json()
+    assert anywhere["radius_km"] is None and len(anywhere["items"]) == 1
 
     as_admin = client.get("/api/v1/feed/nearby?kinds=ewaste", headers=admin).json()["items"]
     assert len(as_admin) == 1 and as_admin[0]["approximate"] is False and as_admin[0]["link"].startswith("/ewaste/requests/")

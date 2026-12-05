@@ -223,6 +223,9 @@ export function NewEwasteRequestPage() {
         </section>
 
         <div className="border-t pt-6">
+          <p className="mb-3 text-xs text-muted-foreground">
+            Your post (item, photo and an approximate area) is visible to the EcoLoop community. Your exact address and contact details go only to the recycler you choose.
+          </p>
           <Button type="submit" disabled={saving || items.some((i) => i.classifying)}>
             {saving && <Loader2 className="animate-spin" aria-hidden="true" />} Continue to choose a recycler
           </Button>

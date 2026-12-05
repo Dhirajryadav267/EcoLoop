@@ -17,10 +17,12 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { prefetchPages } from "@/app/lazyPages";
 import { Logo } from "@/components/Logo";
+import { PageLoading } from "@/features/auth/RequireAuth";
 import { AssistantWidget } from "@/features/assistant/AssistantWidget";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { NotificationBell } from "@/features/notifications/Notifications";
@@ -114,24 +116,22 @@ function NavList({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
   );
 }
 
-/** Signed-in app shell: sidebar on desktop, top bar + bottom tabs on phones. */
+/** Signed-in app shell: sidebar on desktop; top bar with menu drawer and alerts on phones. */
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [location.pathname]);
+  useEffect(() => {
+    if (user) prefetchPages();
+  }, [user]);
   if (!user) return <Outlet />;
   const groups = navFor(user);
   const signOut = async () => {
     await logout();
     navigate("/", { replace: true });
   };
-  const primary = user.roles.includes("food_donor") ? "/food/donations/new"
-    : user.roles.includes("citizen") ? "/ewaste/requests/new"
-    : user.roles.includes("ngo") ? "/food/discover"
-    : user.roles.includes("recycler") ? "/ewaste/recycler" : "/dashboard";
-
   const sidebarBody = (
     <>
       <Link to="/dashboard" className="flex items-center px-3 text-white" aria-label="EcoLoop home"><Logo inverted /></Link>
@@ -183,26 +183,12 @@ export function AppLayout() {
         </div>
       )}
 
-      <main id="app-main" className="pb-24 lg:pb-10"><Outlet /></main>
+      <main id="app-main" className="pb-10">
+        {/* Pages load inside the shell, so the sidebar and header never disappear. */}
+        <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
+      </main>
 
-      {/* Mobile bottom tabs */}
-      <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur-md lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
-        <ul className="grid grid-cols-4">
-          {[
-            { to: "/dashboard", label: "Home", icon: Home },
-            { to: primary, label: primary === "/dashboard" ? "Activity" : primary.endsWith("/new") ? "New" : "Requests", icon: primary.endsWith("/new") ? PlusCircle : ClipboardList },
-            { to: "/notifications", label: "Alerts", icon: Bell },
-            { to: "/account", label: "Account", icon: UserRound },
-          ].map((t) => (
-            <li key={t.label}>
-              <NavLink to={t.to} end className={({ isActive }) => cn("flex flex-col items-center gap-0.5 py-2.5 text-[11px]", isActive ? "font-medium text-forest-800" : "text-muted-foreground")}>
-                <t.icon className="size-5" aria-hidden="true" /> {t.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <AssistantWidget raised />
+      <AssistantWidget />
     </div>
   );
 }

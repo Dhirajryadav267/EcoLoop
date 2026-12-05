@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { ScrollToHash } from "@/app/ScrollToHash";
@@ -26,18 +26,7 @@ import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
 
-// Heavier pages (maps, charts, long forms) load on demand.
-const AccountPage = lazy(() => import("@/pages/app/AccountPage").then((m) => ({ default: m.AccountPage })));
-const AdminPage = lazy(() => import("@/pages/app/AdminPage").then((m) => ({ default: m.AdminPage })));
-const AdminVerificationsPage = lazy(() => import("@/pages/app/AdminVerificationsPage").then((m) => ({ default: m.AdminVerificationsPage })));
-const OnboardingPage = lazy(() => import("@/pages/app/OnboardingPage").then((m) => ({ default: m.OnboardingPage })));
-const DiscoverPage = lazy(() => import("@/pages/food/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
-const DonationDetailPage = lazy(() => import("@/pages/food/DonationDetailPage").then((m) => ({ default: m.DonationDetailPage })));
-const DonationEditorPage = lazy(() => import("@/pages/food/DonationEditorPage").then((m) => ({ default: m.DonationEditorPage })));
-const NewEwasteRequestPage = lazy(() => import("@/pages/ewaste/NewEwasteRequestPage").then((m) => ({ default: m.NewEwasteRequestPage })));
-const EwasteRequestDetailPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.EwasteRequestDetailPage })));
-const MyEwasteRequestsPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.MyEwasteRequestsPage })));
-const RecyclerRequestsPage = lazy(() => import("@/pages/ewaste/EwasteRequestPages").then((m) => ({ default: m.RecyclerRequestsPage })));
+import { AccountPage, AdminPage, AdminVerificationsPage, DiscoverPage, DonationDetailPage, DonationEditorPage, EwasteRequestDetailPage, MyEwasteRequestsPage, NewEwasteRequestPage, OnboardingPage, RecyclerRequestsPage } from "@/app/lazyPages";
 
 export function AppRoutes() {
   return (

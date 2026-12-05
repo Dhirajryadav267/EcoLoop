@@ -14,6 +14,23 @@ interface Props {
   role?: Role;
 }
 
+/** Placeholder while a page's code loads, shown inside the layout. */
+export function PageLoading() {
+  return (
+    <div className="mx-auto max-w-6xl animate-pulse space-y-4 px-4 py-8 sm:px-6" role="status" aria-live="polite">
+      <div className="h-8 w-56 rounded-lg bg-muted" />
+      <div className="h-4 w-80 max-w-full rounded bg-muted" />
+      <div className="grid gap-4 pt-2 sm:grid-cols-3">
+        <div className="h-28 rounded-xl bg-muted" />
+        <div className="h-28 rounded-xl bg-muted" />
+        <div className="h-28 rounded-xl bg-muted" />
+      </div>
+      <div className="h-64 rounded-xl bg-muted" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
 export function FullPageSpinner() {
   return (
     <div className="flex min-h-[50vh] items-center justify-center" role="status">

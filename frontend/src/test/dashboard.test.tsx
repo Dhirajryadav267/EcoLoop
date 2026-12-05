@@ -75,4 +75,24 @@ describe("dashboard live feed", () => {
     renderRoute("/dashboard", { signedIn: true });
     expect(await screen.findByText(/Add your location to see what's near you/)).toBeInTheDocument();
   });
+
+  it("previews other people's posts and can show posts everywhere", async () => {
+    const feed = vi.fn(async () => ({ data: { ...FEED, items: [
+      { ...base, kind: "ewaste", id: "e9", title: "1 × Phones", image_url: "https://storage.example/e9.jpg", latitude: 18.51, longitude: 73.84,
+        link: null, approximate: true, author: "Asha", created_at: new Date().toISOString() },
+    ] } }));
+    mockGets(feed);
+    renderRoute("/dashboard", { signedIn: true });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Preview: 1 × Phones" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Asha")).toBeInTheDocument();
+    expect(within(dialog).getByText(/approximate area/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Distance" }), "Everywhere");
+    await vi.waitFor(() => expect(feed).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.get)).toHaveBeenCalledWith("/feed/nearby", expect.objectContaining({ params: { everywhere: true } }));
+  });
 });

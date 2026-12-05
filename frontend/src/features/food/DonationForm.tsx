@@ -258,7 +258,10 @@ export function DonationForm({
         </Field>
       </section>
 
-      <div className="flex flex-wrap gap-3 border-t pt-6">
+      <p className="border-t pt-6 text-xs text-muted-foreground">
+        Published donations (details, photo and an approximate area) are visible to everyone on EcoLoop. Your exact address and phone number go only to the NGO you accept.
+      </p>
+      <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={saving}>
           {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
           {existing && existing.status !== "draft" ? "Save changes" : "Publish donation"}

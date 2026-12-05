@@ -1,12 +1,15 @@
-""""Live near you": one list (and map) of what's happening around the user.
+""""Live near you": the community feed, as a list and a map.
 
-- food:     open donations nearby, with photos; approximate location for
-            anyone but the donor (only verified NGOs can request them).
-- ewaste:   the citizen's own collections; for verified recyclers, the ones
-            assigned to them plus open, unassigned requests nearby (approximate
-            location); admins see every active request nearby. Other citizens
-            never see someone else's e-waste (photos are often taken at home).
-- partners: verified NGOs and recyclers nearby (business addresses).
+Every signed-in role sees every open post:
+
+- food:     open donations, with photos.
+- ewaste:   active e-waste collection requests, with the item photo.
+- partners: verified NGOs and recyclers (business addresses).
+
+Privacy is kept by *how much* is shown, not by hiding posts: other people
+see an approximate area (about 1 km), the first name of the poster and no
+contact details. The exact address, contacts and actions open up only for
+the people taking part (the poster, the assigned NGO/recycler, admins).
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from app.models.catalog import OrganizationKind, VerificationStatus
 from app.models.ewaste import EwasteCategoryRow, EwasteRequest, EwasteStatus
 from app.models.files import StoredFile
 from app.models.food import OPEN_STATUSES, FoodCategoryRow, FoodDonation
-from app.models.identity import Role, User
+from app.models.identity import Profile, Role, User
 from app.models.organization import Organization
 from app.services import food as food_service
 from app.services import uploads
@@ -38,8 +41,6 @@ router = APIRouter(prefix="/feed", tags=["feed"])
 
 Kind = Literal["food", "ewaste", "partners"]
 ACTIVE_EWASTE = [s.value for s in EwasteStatus if s not in (EwasteStatus.COMPLETED, EwasteStatus.CANCELLED)]
-# Requests no recycler has taken yet; nearby verified recyclers may see these.
-UNASSIGNED_EWASTE = [EwasteStatus.REQUESTED.value, EwasteStatus.AI_CLASSIFIED.value, EwasteStatus.USER_CONFIRMED.value]
 
 
 class FeedItem(BaseModel):
@@ -57,12 +58,20 @@ class FeedItem(BaseModel):
     mine: bool
     created_at: datetime | None
     deadline: datetime | None = None
+    author: str | None = None
 
 
 class Feed(BaseModel):
     origin: tuple[float, float]
-    radius_km: float
+    radius_km: float | None  # None = everywhere
     items: list[FeedItem]
+
+
+def _first_names(db: Session, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not user_ids:
+        return {}
+    rows = db.execute(select(Profile.user_id, Profile.full_name).where(Profile.user_id.in_(user_ids))).all()
+    return {uid: (name.split()[0] if name and name.split() else "A member") for uid, name in rows}
 
 
 def _origin(user: User) -> tuple[float, float]:
@@ -79,10 +88,18 @@ def _origin(user: User) -> tuple[float, float]:
 @router.get("/nearby", response_model=Feed, summary="Donations, collections and partners near you")
 def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
            radius_km: float = Query(default=25, gt=0, le=200),
+           everywhere: bool = Query(default=False, description="Ignore distance and show the latest posts anywhere"),
            user: User = Depends(get_onboarded_user), db: Session = Depends(get_db)) -> Feed:
     food_service.expire_due(db)
     lat, lon = _origin(user)
-    lat0, lat1, lon0, lon1 = bounding_box(lat, lon, radius_km)
+    if everywhere:
+        radius_km = 40_000.0  # larger than any distance on Earth
+        lat0, lat1, lon0, lon1 = -90.0, 90.0, -180.0, 180.0
+    else:
+        lat0, lat1, lon0, lon1 = bounding_box(lat, lon, radius_km)
+    is_admin = Role.ADMIN in user.role_set
+    authors: dict[uuid.UUID, str] = {}
+    org_names: dict[uuid.UUID, str] = {}
     items: list[FeedItem] = []
     photos: dict[uuid.UUID, StoredFile] = {}
 
@@ -94,7 +111,7 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
         rows = db.scalars(select(FoodDonation).where(
             FoodDonation.status.in_([s.value for s in OPEN_STATUSES]), FoodDonation.pickup_deadline > utcnow(),
             FoodDonation.latitude.between(lat0, lat1), FoodDonation.longitude.between(lon0, lon1),
-        ).order_by(FoodDonation.pickup_deadline).limit(60)).all()
+        ).order_by(FoodDonation.published_at.desc() if everywhere else FoodDonation.pickup_deadline).limit(60)).all()
         mine = db.scalars(select(FoodDonation).where(
             FoodDonation.donor_user_id == user.id,
             FoodDonation.status.notin_(["completed", "cancelled", "expired", "rejected"]),
@@ -118,21 +135,22 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
                 latitude=d.latitude if own else approximate(d.latitude), longitude=d.longitude if own else approximate(d.longitude),
                 approximate=not own, distance_km=dist(d.latitude, d.longitude), status=d.status,
                 link=f"/food/donations/{d.id}", mine=own, created_at=d.published_at or d.created_at, deadline=d.pickup_deadline,
+                author=str(d.organization_id or d.donor_user_id),  # resolved to a display name below
             ))
+            if d.organization_id:
+                org_names[d.organization_id] = ""
+            else:
+                authors[d.donor_user_id] = ""
 
     if "ewaste" in kinds:
         labels = {r.slug: r.label for r in db.scalars(select(EwasteCategoryRow))}
         recycler_ids = [o.id for o in user.organizations if o.kind == OrganizationKind.RECYCLER.value
                         and o.verification_status == VerificationStatus.VERIFIED.value]
-        is_admin = Role.ADMIN in user.role_set
-        nearby_area = (EwasteRequest.latitude.between(lat0, lat1) & EwasteRequest.longitude.between(lon0, lon1))
-        cond = EwasteRequest.citizen_user_id == user.id
+        nearby_area = EwasteRequest.latitude.between(lat0, lat1) & EwasteRequest.longitude.between(lon0, lon1)
+        mine_or_assigned = EwasteRequest.citizen_user_id == user.id
         if recycler_ids:
-            cond = (cond | EwasteRequest.recycler_organization_id.in_(recycler_ids)
-                    | (EwasteRequest.recycler_organization_id.is_(None) & EwasteRequest.status.in_(UNASSIGNED_EWASTE) & nearby_area))
-        if is_admin:
-            cond = cond | nearby_area
-        reqs = db.scalars(select(EwasteRequest).where(cond, EwasteRequest.status.in_(ACTIVE_EWASTE))
+            mine_or_assigned = mine_or_assigned | EwasteRequest.recycler_organization_id.in_(recycler_ids)
+        reqs = db.scalars(select(EwasteRequest).where(mine_or_assigned | nearby_area, EwasteRequest.status.in_(ACTIVE_EWASTE))
                           .options(selectinload(EwasteRequest.items)).order_by(EwasteRequest.created_at.desc()).limit(60)).all()
         for r in reqs:
             own = r.citizen_user_id == user.id
@@ -142,21 +160,23 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
             # Exact address only for the owner, admins, and a recycler that has accepted the job.
             exact = own or is_admin or (assigned and r.status != EwasteStatus.MATCHED.value)
             can_open = own or assigned or is_admin
-            who = "your request" if own else "assigned to you" if assigned else "open request" if not is_admin else "citizen request"
             first = r.items[0] if r.items else None
             if first and first.photo_file_id:
                 f = db.get(StoredFile, first.photo_file_id)
                 if f is not None:
                     photos[first.photo_file_id] = f
             what = ", ".join(f"{it.quantity} × {labels.get(it.confirmed_category, it.confirmed_category)}" for it in r.items[:3])
+            note = "your request" if own else "assigned to you" if assigned else "for recycling"
             items.append(FeedItem(
                 kind="ewaste", id=r.id, title=what or "E-waste collection",
-                subtitle=f"{r.city} · {who}",
+                subtitle=f"{r.city} · {note}",
                 image_url=str(first.photo_file_id) if first and first.photo_file_id else None,
                 latitude=r.latitude if exact else approximate(r.latitude), longitude=r.longitude if exact else approximate(r.longitude),
                 approximate=not exact, distance_km=dist(r.latitude, r.longitude), status=r.status,
                 link=f"/ewaste/requests/{r.id}" if can_open else None, mine=own, created_at=r.created_at,
+                author=str(r.citizen_user_id),
             ))
+            authors[r.citizen_user_id] = ""
 
     if "partners" in kinds:
         orgs = db.scalars(select(Organization).where(
@@ -175,11 +195,22 @@ def nearby(kinds: list[Kind] = Query(default=["food", "ewaste", "partners"]),
                                   approximate=False, distance_km=d_km, status=None, link=None,
                                   mine=o.owner_user_id == user.id, created_at=None))
 
+    # Display names: an organization's name, otherwise the poster's first name only.
+    names = _first_names(db, set(authors))
+    if org_names:
+        names.update({o.id: o.name for o in db.scalars(select(Organization).where(Organization.id.in_(org_names)))})
+    for it in items:
+        if it.author is not None:
+            it.author = "You" if it.mine else names.get(uuid.UUID(it.author), "A member")
+
     # One storage request signs every photo in the feed.
     signed = uploads.view_urls(list(photos.values()))
     for it in items:
         if it.image_url:
             it.image_url = signed.get(uuid.UUID(it.image_url))
     order = {"food": 0, "ewaste": 1, "ngo": 2, "recycler": 2}
-    items.sort(key=lambda i: (not i.mine, order[i.kind], i.distance_km or 0))
-    return Feed(origin=(lat, lon), radius_km=radius_km, items=items)
+    if everywhere:
+        items.sort(key=lambda i: (order[i.kind] == 2, -(i.created_at.timestamp() if i.created_at else 0)))
+    else:
+        items.sort(key=lambda i: (not i.mine, order[i.kind], i.distance_km or 0))
+    return Feed(origin=(lat, lon), radius_km=None if everywhere else radius_km, items=items)

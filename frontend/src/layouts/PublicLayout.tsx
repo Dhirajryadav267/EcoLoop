@@ -1,11 +1,12 @@
 import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { AssistantWidget } from "@/features/assistant/AssistantWidget";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { PageLoading } from "@/features/auth/RequireAuth";
 import { useSwitchAccount } from "@/features/auth/SwitchAccount";
 import { Footer } from "@/layouts/Footer";
 import { cn } from "@/utils/cn";
@@ -84,7 +85,7 @@ export function PublicLayout() {
           </nav>
         )}
       </header>
-      <main id="main" className="flex-1"><Outlet /></main>
+      <main id="main" className="flex-1"><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main>
       <Footer />
       <AssistantWidget />
     </div>
