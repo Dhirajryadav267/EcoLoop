@@ -13,6 +13,7 @@ const ROWS: { key: keyof Omit<ServicesHealth, "database_backend">; label: string
   { key: "storage", label: "File storage", required: true },
   { key: "google_oauth", label: "Google Sign-In", required: false },
   { key: "nvidia_ai", label: "AI assistance", required: false },
+  { key: "email", label: "Email", required: false },
   { key: "geocoding", label: "Address lookup", required: false },
   { key: "routing", label: "Route directions", required: false },
 ];

@@ -17,6 +17,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+_EPHEMERAL_KEY: str | None = None
 
 
 class Settings(BaseSettings):
@@ -43,6 +44,17 @@ class Settings(BaseSettings):
     # Required in production. Never auto-generated: a random per-instance key
     # would break sessions across serverless instances.
     SECRET_KEY: SecretStr = SecretStr("")
+    ACCESS_TOKEN_MINUTES: int = 15
+    REFRESH_TOKEN_DAYS: int = 30
+    PASSWORD_RESET_MINUTES: int = 30
+
+    # --- Email via SMTP (optional; e.g. Gmail with an app password) ---------
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: SecretStr = SecretStr("")
+    SMTP_FROM: str = ""
+    SMTP_STARTTLS: bool = True
 
     # --- Database: Supabase PostgreSQL (required) ---------------------------
     # Use the Supabase *transaction pooler* connection string (port 6543).
@@ -108,6 +120,29 @@ class Settings(BaseSettings):
         if self.DATABASE_POOL == "auto":
             return self.on_vercel
         return self.DATABASE_POOL == "null"
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT == "production"
+
+    @property
+    def signing_key(self) -> str:
+        """Key for signing tokens. Production requires SECRET_KEY (enforced by
+        validate_for_runtime); other environments fall back to a per-process
+        random key, so sessions simply reset when the process restarts."""
+        key = self.SECRET_KEY.get_secret_value()
+        if key:
+            return key
+        global _EPHEMERAL_KEY
+        if _EPHEMERAL_KEY is None:
+            import secrets
+
+            _EPHEMERAL_KEY = secrets.token_urlsafe(48)
+        return _EPHEMERAL_KEY
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.SMTP_HOST and self.SMTP_FROM)
 
     @property
     def google_oauth_configured(self) -> bool:

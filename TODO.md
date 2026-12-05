@@ -13,17 +13,17 @@
 - [x] GitHub Actions: tests, build, Supabase migrations
 - [x] Setup and deployment docs ([docs/setup.md](docs/setup.md))
 
-## Phase 2 — Authentication
-- [ ] Password hashing (Argon2), registration, login, logout
-- [ ] Access JWT + rotating refresh token (HttpOnly cookie) with reuse detection
-- [ ] Password reset flow (optional SMTP; link shown in logs when SMTP is not configured)
-- [ ] Google OAuth authorization-code flow with PKCE, state cookie, ID-token validation
-- [ ] Account linking via verified email; no privileged roles for Google users
-- [ ] Role onboarding; admin bootstrap CLI using environment variables
-- [ ] Profile management API + pages
-- [ ] Protected routes (frontend) and role/ownership dependencies (backend)
-- [ ] Database-backed rate limiting on auth endpoints
-- [ ] Auth tests; `docs/authentication.md` including Google Cloud Console setup
+## Phase 2 — Authentication ✅
+- [x] Argon2id password hashing, registration, login, logout, sign out everywhere
+- [x] Access JWT (memory) + rotating refresh cookie with reuse detection
+- [x] Password reset (single-use, 30 min; email via optional SMTP)
+- [x] Google OAuth: PKCE, signed state cookie, ID-token validation (signature, iss, aud, exp, nonce)
+- [x] Account linking by verified email; admin accounts never linked; unverified passwords discarded
+- [x] Role onboarding (admin not self-assignable); admin bootstrap via GitHub Action + forced password change
+- [x] Profile API + account page; protected routes; backend role/onboarding dependencies
+- [x] Database-backed rate limiting
+- [x] Tests: 54 backend, 11 frontend; [docs/authentication.md](docs/authentication.md)
+- [ ] Optional: link Google from the Account page for existing (incl. admin) accounts
 
 ## Phase 3 — Food rescue
 - [ ] Organizations + verification documents (Supabase Storage, private)

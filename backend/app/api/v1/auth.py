@@ -1,0 +1,210 @@
+from __future__ import annotations
+
+import logging
+from urllib.parse import quote, urlencode
+
+from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_client, get_current_user, get_user_allowing_pending
+from app.core.config import Settings, get_settings
+from app.core.errors import AppError
+from app.db.session import get_db
+from app.models.identity import User
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    LoginRequest,
+    MeResponse,
+    MessageResponse,
+    OnboardingRequest,
+    ProvidersResponse,
+    RegisterRequest,
+    ResetPasswordRequest,
+    SessionResponse,
+)
+from app.services import auth as auth_service
+from app.services import audit, google_oauth, rate_limit
+from app.services.auth import Client, IssuedSession
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
+
+REFRESH_COOKIE = "ecoloop_refresh"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+GOOGLE_COOKIE_PATH = "/api/v1/auth/google"
+
+
+def _set_refresh_cookie(response: Response, token: str, settings: Settings) -> None:
+    response.set_cookie(
+        REFRESH_COOKIE, token,
+        max_age=settings.REFRESH_TOKEN_DAYS * 86400,
+        httponly=True, secure=settings.is_production, samesite="lax", path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response, settings: Settings) -> None:
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH, httponly=True,
+                           secure=settings.is_production, samesite="lax")
+
+
+def _session_response(session: IssuedSession, response: Response, settings: Settings) -> SessionResponse:
+    _set_refresh_cookie(response, session.refresh_token, settings)
+    response.headers["Cache-Control"] = "no-store"
+    return SessionResponse(
+        access_token=session.access_token, expires_in=session.expires_in, user=auth_service.to_me(session.user)
+    )
+
+
+@router.get("/providers", response_model=ProvidersResponse, summary="Available sign-in methods")
+def providers(settings: Settings = Depends(get_settings)) -> ProvidersResponse:
+    return ProvidersResponse(google=settings.google_oauth_configured, password_reset_email=settings.smtp_configured)
+
+
+@router.post("/register", response_model=SessionResponse, status_code=status.HTTP_201_CREATED)
+def register(
+    body: RegisterRequest, response: Response, db: Session = Depends(get_db),
+    client: Client = Depends(get_client), settings: Settings = Depends(get_settings),
+) -> SessionResponse:
+    rate_limit.hit(db, f"register:ip:{client.ip}", limit=10, window_seconds=3600)
+    session = auth_service.register(db, body.email, body.password, body.full_name, client)
+    return _session_response(session, response, settings)
+
+
+@router.post("/login", response_model=SessionResponse)
+def login(
+    body: LoginRequest, response: Response, db: Session = Depends(get_db),
+    client: Client = Depends(get_client), settings: Settings = Depends(get_settings),
+) -> SessionResponse:
+    rate_limit.hit(db, f"login:ip:{client.ip}", limit=50, window_seconds=900)
+    rate_limit.hit(db, f"login:email:{body.email}", limit=10, window_seconds=900)
+    session = auth_service.login(db, body.email, body.password, client)
+    return _session_response(session, response, settings)
+
+
+@router.post("/refresh", response_model=SessionResponse, summary="Rotate the refresh cookie and get a new access token")
+def refresh(
+    request: Request, response: Response, db: Session = Depends(get_db),
+    client: Client = Depends(get_client), settings: Settings = Depends(get_settings),
+) -> SessionResponse:
+    try:
+        session = auth_service.refresh_session(db, request.cookies.get(REFRESH_COOKIE), client)
+    except AppError:
+        _clear_refresh_cookie(response, settings)
+        raise
+    return _session_response(session, response, settings)
+
+
+@router.post("/logout", response_model=MessageResponse)
+def logout(
+    request: Request, response: Response, db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> MessageResponse:
+    auth_service.revoke_refresh_token(db, request.cookies.get(REFRESH_COOKIE))
+    _clear_refresh_cookie(response, settings)
+    return MessageResponse(message="Signed out.")
+
+
+@router.post("/logout-all", response_model=MessageResponse, summary="Sign out on every device")
+def logout_all(
+    response: Response, user: User = Depends(get_user_allowing_pending), db: Session = Depends(get_db),
+    client: Client = Depends(get_client), settings: Settings = Depends(get_settings),
+) -> MessageResponse:
+    auth_service.revoke_all_sessions(db, user.id)
+    audit.record(db, "auth.logout_all", actor_id=user.id, entity_type="user", entity_id=user.id, ip=client.ip)
+    db.commit()
+    _clear_refresh_cookie(response, settings)
+    return MessageResponse(message="Signed out on all devices.")
+
+
+@router.get("/me", response_model=MeResponse)
+def me(user: User = Depends(get_user_allowing_pending)) -> MeResponse:
+    return auth_service.to_me(user)
+
+
+@router.post("/onboarding", response_model=MeResponse, summary="Choose account roles (once)")
+def onboarding(
+    body: OnboardingRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    client: Client = Depends(get_client),
+) -> MeResponse:
+    return auth_service.to_me(auth_service.complete_onboarding(db, user, body.roles, body.full_name, client))
+
+
+@router.post("/password/change", response_model=MessageResponse)
+def change_password(
+    body: ChangePasswordRequest, user: User = Depends(get_user_allowing_pending),
+    db: Session = Depends(get_db), client: Client = Depends(get_client),
+) -> MessageResponse:
+    rate_limit.hit(db, f"pwchange:user:{user.id}", limit=10, window_seconds=900)
+    auth_service.change_password(db, user, body.current_password, body.new_password, client)
+    return MessageResponse(message="Password updated.")
+
+
+@router.post("/password/forgot", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(
+    body: ForgotPasswordRequest, db: Session = Depends(get_db), client: Client = Depends(get_client),
+) -> MessageResponse:
+    rate_limit.hit(db, f"forgot:ip:{client.ip}", limit=10, window_seconds=3600)
+    rate_limit.hit(db, f"forgot:email:{body.email}", limit=3, window_seconds=3600)
+    auth_service.request_password_reset(db, body.email, client)
+    return MessageResponse(message="If an account exists for that email, we've sent a link to reset the password.")
+
+
+@router.post("/password/reset", response_model=MessageResponse)
+def reset_password(
+    body: ResetPasswordRequest, db: Session = Depends(get_db), client: Client = Depends(get_client),
+) -> MessageResponse:
+    rate_limit.hit(db, f"reset:ip:{client.ip}", limit=20, window_seconds=3600)
+    auth_service.reset_password(db, body.token, body.new_password, client)
+    return MessageResponse(message="Your password has been reset. You can now sign in.")
+
+
+# --- Google ----------------------------------------------------------------------
+def _login_error(code: str, settings: Settings) -> RedirectResponse:
+    response = RedirectResponse(f"/login?{urlencode({'error': code})}", status_code=302)
+    response.delete_cookie(google_oauth.STATE_COOKIE, path=GOOGLE_COOKIE_PATH)
+    return response
+
+
+@router.get("/google/login", summary="Start Google Sign-In (browser redirect)")
+def google_login(next: str | None = None, settings: Settings = Depends(get_settings)) -> RedirectResponse:
+    if not settings.google_oauth_configured:
+        return _login_error("google_unavailable", settings)
+    auth = google_oauth.start(next)
+    response = RedirectResponse(auth.url, status_code=302)
+    response.set_cookie(
+        google_oauth.STATE_COOKIE, auth.state_cookie, max_age=600, httponly=True,
+        secure=settings.is_production, samesite="lax", path=GOOGLE_COOKIE_PATH,
+    )
+    return response
+
+
+@router.get("/google/callback", summary="Google redirects here after consent", include_in_schema=False)
+def google_callback(
+    request: Request, code: str | None = None, state: str | None = None, error: str | None = None,
+    db: Session = Depends(get_db), client: Client = Depends(get_client),
+    settings: Settings = Depends(get_settings),
+) -> RedirectResponse:
+    if not settings.google_oauth_configured:
+        return _login_error("google_unavailable", settings)
+    if error:  # user pressed "Cancel" on Google's screen, etc.
+        return _login_error("google_cancelled", settings)
+    try:
+        rate_limit.hit(db, f"google:ip:{client.ip}", limit=30, window_seconds=900)
+        data = google_oauth.read_cookie(request.cookies.get(google_oauth.STATE_COOKIE), state)
+        if not code:
+            raise google_oauth.GoogleSignInError("google_state")
+        tokens = google_oauth.exchange_code(code, data["verifier"])
+        claims = google_oauth.verify_id_token(str(tokens.get("id_token", "")), data["nonce"])
+        session = google_oauth.sign_in(db, claims, client)
+    except google_oauth.GoogleSignInError as exc:
+        logger.info("Google sign-in rejected", extra={"reason": exc.code})
+        return _login_error(exc.code, settings)
+    except AppError as exc:
+        return _login_error(exc.code, settings)
+
+    response = RedirectResponse(f"/auth/callback?next={quote(data['next'], safe='/')}", status_code=302)
+    _set_refresh_cookie(response, session.refresh_token, settings)
+    response.delete_cookie(google_oauth.STATE_COOKIE, path=GOOGLE_COOKIE_PATH)
+    return response

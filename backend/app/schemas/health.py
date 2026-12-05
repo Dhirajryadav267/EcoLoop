@@ -34,5 +34,6 @@ class ServicesResponse(BaseModel):
     storage: ComponentHealth
     google_oauth: ComponentHealth
     nvidia_ai: ComponentHealth
+    email: ComponentHealth
     geocoding: ComponentHealth
     routing: ComponentHealth

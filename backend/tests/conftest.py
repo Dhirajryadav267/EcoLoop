@@ -57,6 +57,24 @@ def _schema() -> Iterator[None]:
     Base.metadata.drop_all(engine)
 
 
+@pytest.fixture(autouse=True)
+def _clean_tables() -> Iterator[None]:
+    """Each test starts with empty tables (users, sessions, rate limits...)."""
+    yield
+    engine = get_engine()
+    with engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(table.delete())
+
+
+@pytest.fixture
+def db():  # type: ignore[no-untyped-def]
+    from app.db.session import _session_factory
+
+    with _session_factory()() as session:
+        yield session
+
+
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     with TestClient(create_app(get_settings())) as c:

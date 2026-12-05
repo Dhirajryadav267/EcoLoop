@@ -17,6 +17,7 @@ const HEALTH: ServicesHealth = {
   storage: ok,
   google_oauth: off("Google Sign-In is off."),
   nvidia_ai: off("AI assistance is off."),
+  email: off("Email is off."),
   geocoding: ok,
   routing: off("Routing is off."),
 };
@@ -42,7 +43,7 @@ describe("status page", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Checking services");
     expect(await screen.findByText("Database")).toBeInTheDocument();
     expect(screen.getAllByText("Operational")).toHaveLength(4);
-    expect(screen.getAllByText("Not enabled")).toHaveLength(3);
+    expect(screen.getAllByText("Not enabled")).toHaveLength(4);
     expect(screen.getByText("AI assistance is off.")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/health/services");
   });

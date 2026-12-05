@@ -90,6 +90,10 @@ def services(settings: Settings = Depends(get_settings)) -> ServicesResponse:
             settings.nvidia_configured,
             "AI assistance is off. All workflows use their non-AI fallbacks.",
         ),
+        email=_configured(
+            settings.smtp_configured,
+            "Email is off, so password-reset links can't be sent.",
+        ),
         geocoding=_configured(
             bool(settings.NOMINATIM_USER_AGENT),
             "Address lookup is off until NOMINATIM_USER_AGENT is set.",

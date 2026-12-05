@@ -1,8 +1,10 @@
-import { Menu, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { Logo } from "@/components/Logo";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { cn } from "@/utils/cn";
 
 const NAV = [
@@ -11,8 +13,23 @@ const NAV = [
   { to: "/#how-it-works", label: "How it works" },
 ];
 
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    "rounded-md px-3 py-2 text-sm hover:bg-muted",
+    isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+  );
+
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
+  const { user, status, logout } = useAuth();
+  const navigate = useNavigate();
+  const close = () => setOpen(false);
+
+  const signOut = async () => {
+    close();
+    await logout();
+    navigate("/", { replace: true });
+  };
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -22,33 +39,45 @@ export function PublicLayout() {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" aria-label="EcoLoop home" className="text-forest-900">
+      <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur" style={{ top: "env(safe-area-inset-top, 0px)" }}>
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link to={user ? "/dashboard" : "/"} aria-label="EcoLoop home" className="text-forest-900">
             <Logo />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
+              <Link key={item.to} to={item.to} className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
                 {item.label}
               </Link>
             ))}
-            <NavLink
-              to="/status"
-              className={({ isActive }) =>
-                cn(
-                  "rounded-md px-3 py-2 text-sm hover:bg-muted",
-                  isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                )
-              }
-            >
-              Platform status
+            <NavLink to="/status" className={navLink}>
+              Status
             </NavLink>
           </nav>
+          <div className="hidden items-center gap-2 md:flex">
+            {status === "loading" ? null : user ? (
+              <>
+                <NavLink to="/dashboard" className={navLink}>
+                  Dashboard
+                </NavLink>
+                <NavLink to="/account" className={navLink}>
+                  Account
+                </NavLink>
+                <Button variant="ghost" size="sm" onClick={signOut}>
+                  <LogOut aria-hidden="true" /> Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/login">Sign in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to="/register">Get started</Link>
+                </Button>
+              </>
+            )}
+          </div>
           <button
             type="button"
             className="rounded-md p-2 hover:bg-muted md:hidden"
@@ -62,16 +91,35 @@ export function PublicLayout() {
         </div>
         {open && (
           <nav id="mobile-nav" aria-label="Main" className="border-t px-4 pb-4 pt-2 md:hidden">
-            {[...NAV, { to: "/status", label: "Platform status" }].map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setOpen(false)}
-                className="block rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-              >
+            {[...NAV, { to: "/status", label: "Status" }].map((item) => (
+              <Link key={item.to} to={item.to} onClick={close} className="block rounded-md px-3 py-2.5 text-sm hover:bg-muted">
                 {item.label}
               </Link>
             ))}
+            <div className="mt-2 border-t pt-2">
+              {user ? (
+                <>
+                  <Link to="/dashboard" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
+                    <LayoutDashboard className="size-4" aria-hidden="true" /> Dashboard
+                  </Link>
+                  <Link to="/account" onClick={close} className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm hover:bg-muted">
+                    <UserRound className="size-4" aria-hidden="true" /> Account
+                  </Link>
+                  <button type="button" onClick={signOut} className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-muted">
+                    <LogOut className="size-4" aria-hidden="true" /> Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={close} className="block rounded-md px-3 py-2.5 text-sm hover:bg-muted">
+                    Sign in
+                  </Link>
+                  <Link to="/register" onClick={close} className="block rounded-md px-3 py-2.5 text-sm font-medium text-primary hover:bg-muted">
+                    Get started
+                  </Link>
+                </>
+              )}
+            </div>
           </nav>
         )}
       </header>

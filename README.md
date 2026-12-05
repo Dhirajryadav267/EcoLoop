@@ -33,8 +33,8 @@ Development is phased. See **[TODO.md](TODO.md)** for the checklist.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Architecture, project foundation, health endpoints, deployment | **Done** |
-| 2 | Authentication (email + Google), roles, profiles | Next |
-| 3 | Food rescue | Planned |
+| 2 | Authentication (email + Google), roles, profiles | **Done** |
+| 3 | Food rescue | Next |
 | 4 | E-waste | Planned |
 | 5 | AI integration | Planned |
 | 6 | Maps & notifications | Planned |
@@ -68,3 +68,5 @@ requirements.txt      API runtime dependencies (installed by Vercel)
 - [Architecture](docs/architecture.md)
 - [Database](docs/database.md)
 - [API](docs/api.md)
+- [Authentication](docs/authentication.md)
+- [AI models](docs/ai-models.md)
