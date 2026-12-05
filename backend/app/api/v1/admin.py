@@ -127,6 +127,12 @@ def ai_summary(admin: User = Admin, db: Session = Depends(get_db)) -> SummaryOut
 
 
 # --- Users -------------------------------------------------------------------------------------
+class AdminOrg(BaseModel):
+    id: uuid.UUID
+    name: str
+    kind: str
+
+
 class AdminUser(BaseModel):
     id: uuid.UUID
     email: str
@@ -141,6 +147,7 @@ class AdminUser(BaseModel):
     deleted_at: datetime | None = None
     deleted_by_self: bool = False
     purge_on: datetime | None = None
+    organizations: list[AdminOrg] = Field(default_factory=list)
 
 
 class AdminUserList(BaseModel):
@@ -153,7 +160,8 @@ def _admin_user(u: User) -> AdminUser:
                      is_active=u.is_active, email_verified=u.email_verified, onboarding_completed=u.onboarding_completed,
                      google_linked=any(a.provider == "google" for a in u.oauth_accounts), created_at=u.created_at,
                      last_login_at=u.last_login_at, deleted_at=u.deleted_at, deleted_by_self=u.deleted_by_self,
-                     purge_on=accounts.purge_date(u))
+                     purge_on=accounts.purge_date(u),
+                     organizations=[AdminOrg(id=o.id, name=o.name, kind=o.kind) for o in u.organizations])
 
 
 @router.get("/users", response_model=AdminUserList)
@@ -173,7 +181,8 @@ def list_users(q: str | None = Query(default=None, max_length=100), role: Role |
     if deleted is not None:
         stmt = stmt.where(User.deleted_at.is_not(None) if deleted else User.deleted_at.is_(None))
     total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
-    rows = db.scalars(stmt.options(selectinload(User.roles), selectinload(User.profile), selectinload(User.oauth_accounts))
+    rows = db.scalars(stmt.options(selectinload(User.roles), selectinload(User.profile), selectinload(User.oauth_accounts),
+                                      selectinload(User.organizations))
                       .order_by(User.created_at.desc()).offset(offset).limit(limit)).all()
     return AdminUserList(items=[_admin_user(u) for u in rows], total=total)
 

@@ -160,7 +160,9 @@ A session response is `{access_token, token_type, expires_in, user}` and also se
 | POST | `/ewaste/requests/{id}/reviews` | requesting citizen or recycler owner | `{rating: 1-5, comment?}` once per side, only after completion and within 60 days |
 | GET | `/reviews/users/{id}?context=food\|ewaste` · `/reviews/organizations/{id}` | signed in | Average, star breakdown and recent visible reviews of a person (as a food donor or as an e-waste requester) or of an NGO / recycler. Each review carries `context` and `item_title` |
 | GET | `/history?kind=food\|ewaste&limit=` | signed in | Donations, received donations, pickups and e-waste collections you took part in, with who donated, received, collected or recycled, pickup and delivery times, and whether you can still rate |
-| GET | `/admin/reviews?hidden=&max_rating=` | admin | All reviews for moderation |
+| GET | `/admin/reviews?hidden=&max_rating=&context=food\|ewaste` | admin | All reviews for moderation, plus `stats` (total, visible average, hidden, visible 1–2 star, food / e-waste counts) |
+| GET | `/admin/history?kind=food\|ewaste&completed=&limit=` | admin | Every donation and e-waste collection with who donated/requested, received, collected or recycled it, and the rating each side gave (`ratings`) |
+| GET | `/admin/users/{id}/history?kind=` | admin | One person's history, as they see it on their History page |
 | POST | `/admin/reviews/{id}/visibility` | admin | `{hidden, reason}`; hidden reviews stop counting towards averages |
 
 ### Getting a bearer token

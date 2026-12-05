@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AdminHistoryTab, UserHistoryDialog } from "@/features/history/AdminHistory";
 import { AdminReviewsTab } from "@/features/reviews/AdminReviews";
 import { Loader2, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -22,11 +23,12 @@ import { cn } from "@/utils/cn";
 // Validated with the dataviz palette checker (light surface): brand green + reference orange.
 const SERIES = { food: "#1f6b3a", ewaste: "#f47230", users: "#1f6b3a" };
 
-type Tab = "overview" | "users" | "activity" | "audit" | "categories" | "settings" | "reviews";
+type Tab = "overview" | "users" | "activity" | "history" | "audit" | "categories" | "settings" | "reviews";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "users", label: "Users" },
   { key: "activity", label: "Activity" },
+  { key: "history", label: "History" },
   { key: "reviews", label: "Reviews" },
   { key: "audit", label: "Audit log" },
   { key: "categories", label: "Categories" },
@@ -201,6 +203,7 @@ interface AdminUser {
   deleted_at: string | null;
   deleted_by_self: boolean;
   purge_on: string | null;
+  organizations?: { id: string; name: string; kind: string }[];
 }
 
 const ALL_ROLES: Role[] = ["citizen", "food_donor", "ngo", "recycler", "volunteer", "admin"];
@@ -210,6 +213,7 @@ function UserRow({ u }: { u: AdminUser }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [history, setHistory] = useState(false);
   const act = useMutation({
     mutationFn: async ({ path, body }: { path: string; body: unknown }) => (await api.post<AdminUser>(path, body)).data,
     onSuccess: () => { setConfirm(false); setConfirmDelete(false); void qc.invalidateQueries({ queryKey: ["admin", "users"] }); },
@@ -249,6 +253,7 @@ function UserRow({ u }: { u: AdminUser }) {
           <p className="mt-1 text-xs text-muted-foreground">Joined {formatDateTime(u.created_at)} · last sign-in {formatDateTime(u.last_login_at)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => setHistory(true)}>History &amp; ratings</Button>
           <Button size="sm" variant="outline" onClick={() => setEditing((v) => !v)}>Roles</Button>
           {confirm ? (
             <>
@@ -288,6 +293,7 @@ function UserRow({ u }: { u: AdminUser }) {
         </div>
       )}
       {act.isError && <FormAlert>{errorMessage(act.error)}</FormAlert>}
+      {history && <UserHistoryDialog user={u} onClose={() => setHistory(false)} />}
     </li>
   );
 }
@@ -533,6 +539,7 @@ export function AdminPage() {
       {tab === "overview" && <OverviewTab />}
       {tab === "users" && <UsersTab />}
       {tab === "activity" && <ActivityTab />}
+      {tab === "history" && <AdminHistoryTab />}
       {tab === "reviews" && <AdminReviewsTab />}
       {tab === "audit" && <AuditTab />}
       {tab === "categories" && <div className="grid gap-6 lg:grid-cols-2"><CategoryList module="food" /><CategoryList module="ewaste" /></div>}

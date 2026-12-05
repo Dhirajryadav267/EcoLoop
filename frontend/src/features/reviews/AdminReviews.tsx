@@ -20,16 +20,34 @@ interface AdminReview extends Review {
 }
 
 type Filter = "all" | "low" | "hidden";
+type Context = "all" | "food" | "ewaste";
+
+interface ReviewStats { total: number; average: number | null; hidden: number; low: number; food: number; ewaste: number }
+
+function StatTile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-lg border bg-card p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-xl font-semibold tabular-nums text-forest-950">{value}</p>
+      {note && <p className="text-[11px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
 
 /** Admin moderation: read every review and hide abusive ones (hidden reviews stop counting). */
 export function AdminReviewsTab() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
-  const params = filter === "low" ? { max_rating: 2, hidden: false } : filter === "hidden" ? { hidden: true } : {};
+  const [context, setContext] = useState<Context>("all");
+  const params = {
+    ...(filter === "low" ? { max_rating: 2, hidden: false } : filter === "hidden" ? { hidden: true } : {}),
+    ...(context === "all" ? {} : { context }),
+  };
   const { data, isPending, error } = useQuery({
-    queryKey: ["admin", "reviews", filter],
-    queryFn: async () => (await api.get<{ items: AdminReview[] }>("/admin/reviews", { params })).data,
+    queryKey: ["admin", "reviews", filter, context],
+    queryFn: async () => (await api.get<{ items: AdminReview[]; stats?: ReviewStats }>("/admin/reviews", { params })).data,
   });
+  const st = data?.stats;
   const toggle = useMutation({
     mutationFn: async ({ id, hidden, reason }: { id: string; hidden: boolean; reason?: string }) =>
       (await api.post<AdminReview>(`/admin/reviews/${id}/visibility`, { hidden, reason: reason || null })).data,
@@ -49,14 +67,33 @@ export function AdminReviewsTab() {
     <Card>
       <CardHeader>
         <CardTitle>Reviews</CardTitle>
-        <CardDescription>Donors and NGOs rate each other after completed donations. Hide abusive or off-topic reviews; hidden reviews no longer count towards ratings.</CardDescription>
+        <CardDescription>
+          Donors and NGOs rate each other after completed donations; citizens and recyclers after completed e-waste collections.
+          Hide abusive or off-topic reviews; hidden reviews no longer count towards ratings.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {st && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label="Reviews" value={String(st.total)} note={`${st.food} food · ${st.ewaste} e-waste`} />
+            <StatTile label="Average rating" value={st.average != null ? `${st.average.toFixed(1)} ★` : "–"} note="Visible reviews" />
+            <StatTile label="1–2 stars" value={String(st.low)} note="Visible, worth a look" />
+            <StatTile label="Hidden" value={String(st.hidden)} />
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3">
+        <div role="tablist" aria-label="Filter reviews by type" className="inline-flex rounded-lg border p-1">
+          {([["all", "Food and e-waste"], ["food", "Food"], ["ewaste", "E-waste"]] as [Context, string][]).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={context === k} onClick={() => setContext(k)}
+              className={cn("rounded-md px-3 py-1 text-sm", context === k ? "bg-forest-800 text-white" : "text-muted-foreground hover:bg-muted")}>{label}</button>
+          ))}
+        </div>
         <div role="tablist" aria-label="Filter reviews" className="inline-flex rounded-lg border p-1">
           {([["all", "All"], ["low", "1–2 stars"], ["hidden", "Hidden"]] as [Filter, string][]).map(([k, label]) => (
             <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}
               className={cn("rounded-md px-3 py-1 text-sm", filter === k ? "bg-forest-800 text-white" : "text-muted-foreground hover:bg-muted")}>{label}</button>
           ))}
+        </div>
         </div>
         {isPending && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading…</p>}
         {error && <FormAlert>{errorMessage(error)}</FormAlert>}
@@ -70,6 +107,7 @@ export function AdminReviewsTab() {
                   <Stars value={r.rating} />
                   <span className="font-medium">{r.reviewer_name}</span>
                   <span className="text-muted-foreground">({{ donor: "donor", ngo: "NGO", citizen: "citizen", recycler: "recycler" }[r.reviewer_role]}) → {r.subject_name}</span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{r.ewaste_request_id ? "E-waste" : "Food"}</span>
                   <span className="text-xs text-muted-foreground">· {relative(r.created_at)}</span>
                 </p>
                 {r.comment && <p className="mt-1 text-sm">{r.comment}</p>}

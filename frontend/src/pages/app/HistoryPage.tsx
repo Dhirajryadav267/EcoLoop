@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/forms";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/features/food/components";
 import { formatDateTime } from "@/features/food/labels";
+import { Stars } from "@/features/reviews/Reviews";
 import { api, errorMessage } from "@/services/api";
 import { cn } from "@/utils/cn";
 
@@ -16,7 +17,7 @@ export interface HistoryEntry {
   title: string;
   subtitle: string;
   status: string;
-  your_role: "donor" | "ngo" | "collector" | "citizen" | "recycler";
+  your_role: "donor" | "ngo" | "collector" | "citizen" | "recycler" | null;
   people: { label: string; name: string }[];
   image_url: string | null;
   link: string;
@@ -26,10 +27,16 @@ export interface HistoryEntry {
   completed: boolean;
   reviewed: boolean;
   can_rate: boolean;
+  /** Admin lists only: the rating each side gave. */
+  ratings?: { by: string; rating: number; hidden: boolean }[];
 }
 
-const ROLE: Record<HistoryEntry["your_role"], string> = {
+const ROLE: Record<NonNullable<HistoryEntry["your_role"]>, string> = {
   donor: "You donated", ngo: "Your NGO received", collector: "You collected", citizen: "You recycled", recycler: "Your recycler collected",
+};
+
+const ADMIN_ROLE: Record<NonNullable<HistoryEntry["your_role"]>, string> = {
+  donor: "Donor", ngo: "Receiving NGO", collector: "Collector", citizen: "Requester", recycler: "Recycler",
 };
 
 const TABS = [
@@ -82,7 +89,7 @@ export function HistoryPage() {
   );
 }
 
-function HistoryCard({ e }: { e: HistoryEntry }) {
+export function HistoryCard({ e, viewer = "you" }: { e: HistoryEntry; viewer?: "you" | "admin" }) {
   const Icon = e.kind === "food" ? UtensilsCrossed : Cpu;
   return (
     <li className="rounded-lg border bg-card p-4">
@@ -97,7 +104,12 @@ function HistoryCard({ e }: { e: HistoryEntry }) {
               <p className="text-sm text-muted-foreground">{e.subtitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-lime-100 px-2 py-0.5 text-[11px] font-medium text-forest-900">{ROLE[e.your_role]}</span>
+              {e.your_role && (
+                <span className="rounded-full bg-lime-100 px-2 py-0.5 text-[11px] font-medium text-forest-900">
+                  {viewer === "admin" ? ADMIN_ROLE[e.your_role] : ROLE[e.your_role]}
+                </span>
+              )}
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{e.kind === "food" ? "Food" : "E-waste"}</span>
               <Badge variant={e.completed ? "success" : "default"}>{statusLabel(e.status)}</Badge>
             </div>
           </div>
@@ -119,8 +131,14 @@ function HistoryCard({ e }: { e: HistoryEntry }) {
 
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span>{formatDateTime(e.date)}</span>
-            {e.reviewed && <span className="inline-flex items-center gap-1 text-forest-800"><CheckCircle2 className="size-3.5" aria-hidden="true" /> You reviewed this</span>}
-            {e.can_rate && (
+            {e.ratings?.map((r) => (
+              <span key={r.by} className={cn("inline-flex items-center gap-1", r.hidden && "line-through opacity-60")} title={r.hidden ? "Hidden by an admin" : undefined}>
+                {r.by}: <Stars value={r.rating} />
+              </span>
+            ))}
+            {e.ratings && e.completed && e.ratings.length === 0 && <span>No ratings yet</span>}
+            {viewer === "you" && e.reviewed && <span className="inline-flex items-center gap-1 text-forest-800"><CheckCircle2 className="size-3.5" aria-hidden="true" /> You reviewed this</span>}
+            {viewer === "you" && e.can_rate && (
               <Link to={`${e.link}#reviews`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
                 <Star className="size-3.5" aria-hidden="true" /> Rate now
               </Link>

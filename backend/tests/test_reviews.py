@@ -203,3 +203,31 @@ def test_history_for_ewaste(client: TestClient, db) -> None:  # type: ignore[no-
     assert people == {"Requested by": "Asha Rao", "Recycler": "GreenCircuit Recyclers", "Collected by": "Imran"}
     rec = client.get(f"{API}/history", headers=w["rec_a"]).json()["items"]
     assert rec[0]["your_role"] == "recycler" and "4.6 kg received" in rec[0]["subtitle"]
+
+
+def test_admin_sees_platform_history_and_review_stats(client: TestClient, world, db) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    from app.services import auth as auth_service
+
+    donation_id = completed_donation(client, world)
+    client.post(f"{API}/food/donations/{donation_id}/reviews", json={"rating": 2, "comment": "Late"}, headers=world["donor"])
+    client.post(f"{API}/food/donations/{donation_id}/reviews", json={"rating": 5}, headers=world["ngo_a"])
+    assert client.get(f"{API}/admin/history", headers=world["donor"]).status_code == 403
+    auth_service.ensure_admin(db, "ngo-b@example.org", None)
+    admin = world["ngo_b"]
+
+    items = client.get(f"{API}/admin/history?completed=true", headers=admin).json()["items"]
+    entry = next(e for e in items if e["id"] == donation_id)
+    assert entry["your_role"] is None
+    assert {p["label"]: p["name"] for p in entry["people"]}["Received by"] == "Annapurna Food Bank"
+    assert sorted((r["by"], r["rating"]) for r in entry["ratings"]) == [("Donor", 2), ("NGO", 5)]
+    assert client.get(f"{API}/admin/history?kind=ewaste", headers=admin).json()["items"] == []
+
+    # One person's history, as the admin sees it.
+    donor_id = client.get(f"{API}/auth/me", headers=world["donor"]).json()["id"]
+    theirs = client.get(f"{API}/admin/users/{donor_id}/history", headers=admin).json()["items"]
+    assert [e["your_role"] for e in theirs] == ["donor"]
+
+    listed = client.get(f"{API}/admin/reviews?context=food", headers=admin).json()
+    assert len(listed["items"]) == 2
+    assert listed["stats"] == {"total": 2, "average": 3.5, "hidden": 0, "low": 1, "food": 2, "ewaste": 0}
+    assert client.get(f"{API}/admin/reviews?context=ewaste", headers=admin).json()["items"] == []

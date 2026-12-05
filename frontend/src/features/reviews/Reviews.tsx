@@ -299,7 +299,7 @@ export function ReputationCard({ userId, isDonor, isCitizen, orgs }: {
   );
 }
 
-function ReputationTile({ subject }: { subject: ReviewSubject & { label: string } }) {
+export function ReputationTile({ subject }: { subject: ReviewSubject & { label: string } }) {
   const [open, setOpen] = useState(false);
   const { data } = useQuery({
     queryKey: ["reviews", subject.kind, subject.id, subject.context ?? "all"],

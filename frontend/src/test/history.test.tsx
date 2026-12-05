@@ -1,4 +1,4 @@
-﻿import { screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { api } from "@/services/api";
@@ -20,7 +20,7 @@ describe("history", () => {
       if (url === "/auth/me") return { data: NGO_USER };
       if (url === "/notifications") return { data: { items: [], unread: 0 } };
       if (url === "/history") return { data: { items: [{
-        kind: "food", id: "d1", title: "Veg biryani", subtitle: "40 plates Â· Pune", status: "completed", your_role: "ngo",
+        kind: "food", id: "d1", title: "Veg biryani", subtitle: "40 plates · Pune", status: "completed", your_role: "ngo",
         people: [{ label: "Donated by", name: "Ravi" }, { label: "Received by", name: "Annapurna" }, { label: "Collected by", name: "Kiran" }],
         image_url: null, link: "/food/donations/d1", date: now, picked_up_at: now, delivered_at: now,
         completed: true, reviewed: false, can_rate: true,

@@ -37,7 +37,7 @@ Both modules share one account system, role-based permissions, partner verificat
 | **Volunteer** | Receives pickup assignments from NGOs, marks food picked up and delivered |
 | **Citizen** | Requests e-waste collection with photos, chooses a recycler, tracks the collection |
 | **Recycler** | Gets verified, accepts or declines collections, schedules pickups, records receipt, processing and recycling |
-| **Admin** | Verifies partners, manages users and roles, monitors workflows, moderates reviews, tunes matching, reads the audit log |
+| **Admin** | Verifies partners, manages users and roles, monitors workflows, sees the full history of every donation and collection (and each user's history and ratings), moderates food and e-waste reviews, tunes matching, reads the audit log |
 
 One account can hold several roles (for example, citizen and food donor). Roles can be added later from **Account**. Admin is never self-assigned.
 
@@ -191,7 +191,7 @@ GitHub → **Actions → Grant admin → Run workflow**, then enter the admin em
 2. **NGOs and recyclers** are created as *pending*. An admin approves them under **Administration → Partner verification**. Only verified partners can request food or receive e-waste collections.
 3. **Donors** post food from **Donate food**; **citizens** request collection from **Recycle e-waste** (take a photo or choose from the gallery).
 4. Everyone follows progress on the detail pages and in **Home → Live near you**; the bell shows what changed.
-5. **Admins** find everything under **Administration**: users, reviews, audit log, categories, matching weights, platform status and the API documentation (with help getting a bearer token).
+5. **Admins** find everything under **Administration**: users (each with their history and ratings), history, reviews, audit log, categories, matching weights, platform status and the API documentation (with help getting a bearer token).
 
 ## Development and tests
 

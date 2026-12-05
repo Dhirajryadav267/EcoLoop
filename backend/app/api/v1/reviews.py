@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_client, get_onboarded_user, require_roles
@@ -149,8 +149,18 @@ class AdminReview(ReviewOut):
     ewaste_request_id: uuid.UUID | None
 
 
+class ReviewStats(BaseModel):
+    total: int
+    average: float | None
+    hidden: int
+    low: int = Field(description="Visible reviews of 1 or 2 stars")
+    food: int
+    ewaste: int
+
+
 class AdminReviewList(BaseModel):
     items: list[AdminReview]
+    stats: ReviewStats | None = None
 
 
 class HideIn(BaseModel):
@@ -171,14 +181,30 @@ def _admin_out(db: Session, r: Review) -> AdminReview:
 
 @router.get("/admin/reviews", response_model=AdminReviewList, summary="All reviews, newest first (admin)")
 def admin_reviews(hidden: bool | None = None, max_rating: int | None = Query(default=None, ge=1, le=5),
+                  context: Literal["food", "ewaste"] | None = None,
                   limit: int = Query(default=100, ge=1, le=200), _: User = Admin, db: Session = Depends(get_db)) -> AdminReviewList:
+    visible = Review.hidden_at.is_(None)
+    total, avg, hidden_n, low, food_n, ew_n = db.execute(select(
+        func.count(Review.id),
+        func.avg(case((visible, Review.rating))),
+        func.count(Review.hidden_at),
+        func.count(case((visible & (Review.rating <= 2), 1))),
+        func.count(Review.donation_id),
+        func.count(Review.ewaste_request_id),
+    )).one()
+    stats = ReviewStats(total=total, average=round(float(avg), 2) if avg is not None else None, hidden=hidden_n,
+                        low=low, food=food_n, ewaste=ew_n)
     stmt = select(Review)
+    if context == "food":
+        stmt = stmt.where(Review.donation_id.is_not(None))
+    elif context == "ewaste":
+        stmt = stmt.where(Review.ewaste_request_id.is_not(None))
     if hidden is not None:
         stmt = stmt.where(Review.hidden_at.is_not(None) if hidden else Review.hidden_at.is_(None))
     if max_rating is not None:
         stmt = stmt.where(Review.rating <= max_rating)
     rows = db.scalars(stmt.order_by(Review.created_at.desc()).limit(limit)).all()
-    return AdminReviewList(items=[_admin_out(db, r) for r in rows])
+    return AdminReviewList(items=[_admin_out(db, r) for r in rows], stats=stats)
 
 
 @router.post("/admin/reviews/{review_id}/visibility", response_model=AdminReview, summary="Hide or show a review (admin)")

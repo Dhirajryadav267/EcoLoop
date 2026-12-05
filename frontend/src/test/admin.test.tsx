@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosResponse } from "axios";
 import { describe, expect, it, vi } from "vitest";
@@ -87,6 +87,41 @@ describe("admin page", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u9/delete", {}));
     await userEvent.click(screen.getByRole("button", { name: "Restore account" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/admin/users/u8/restore", {}));
+  });
+
+  it("lists platform history with ratings, and one user's history and ratings", async () => {
+    const entry = {
+      kind: "food", id: "d1", title: "Veg biryani", subtitle: "40 plates · Pune", status: "completed", your_role: null,
+      people: [{ label: "Donated by", name: "Ravi" }, { label: "Received by", name: "Annapurna" }, { label: "Collected by", name: "Kiran" }],
+      image_url: null, link: "/food/donations/d1", date: today, picked_up_at: today, delivered_at: today,
+      completed: true, reviewed: false, can_rate: false, ratings: [{ by: "Donor", rating: 4, hidden: false }],
+    };
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      const routes: Record<string, unknown> = {
+        "/auth/me": ADMIN, "/admin/overview": OVERVIEW, "/admin/users": USERS, "/notifications": { items: [], unread: 0 },
+        "/admin/history": { items: [entry] },
+        "/admin/users/u9/history": { items: [{ ...entry, id: "e1", kind: "ewaste", title: "1 × Laptops", your_role: "citizen", link: "/ewaste/requests/e1" }] },
+        "/reviews/users/u9?context=ewaste": { subject: "user", name: "QA", rating: { average: 4.5, count: 2 }, distribution: {}, reviews: [] },
+      };
+      if (url in routes) return { data: routes[url] };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    renderRoute("/admin", { signedIn: true });
+
+    await userEvent.click(await screen.findByRole("tab", { name: "History" }));
+    expect(await screen.findByRole("link", { name: "Veg biryani" })).toBeInTheDocument();
+    expect(screen.getByText("Annapurna")).toBeInTheDocument();
+    expect(screen.getByText("Kiran")).toBeInTheDocument();
+    expect(screen.getByText(/Donor:/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /rate now/i })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Users" }));
+    await userEvent.click(await screen.findByRole("button", { name: "History & ratings" }));
+    const dialog = await screen.findByRole("dialog", { name: "QA" });
+    expect(await within(dialog).findByRole("link", { name: "1 × Laptops" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Requester")).toBeInTheDocument();
+    expect(within(dialog).getByText("As an e-waste requester")).toBeInTheDocument();
+    expect(await within(dialog).findByText("4.5")).toBeInTheDocument();
   });
 
   it("is not available to non-admins", async () => {
