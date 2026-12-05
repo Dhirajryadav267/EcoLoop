@@ -63,3 +63,11 @@
     }
   }
 }
+
+/* Leaflet gives its panes and controls z-indexes of 400-1000. Keep every map
+   in its own stacking context so it never covers sticky headers, menus or
+   floating buttons. */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}

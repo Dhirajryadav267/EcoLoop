@@ -105,6 +105,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 response.background = BackgroundTask(notifications.send_all, list(outbox))
         response.headers["X-Request-ID"] = request_id
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        # API responses are per-user and change often (e.g. unread counts): never cache them.
+        if path.startswith(settings.API_V1_PREFIX):
+            response.headers.setdefault("Cache-Control", "no-store")
         logger.info(
             "request",
             extra={

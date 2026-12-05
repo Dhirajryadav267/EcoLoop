@@ -45,4 +45,26 @@ describe("notification bell", () => {
     expect(await screen.findByText(/sent a new confirmation link/)).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith("/auth/email/resend", undefined);
   });
+
+  it("clears the badge after Mark all read, even before the list reloads", async () => {
+    // The server keeps reporting the old count, so only the immediate update can clear it.
+    vi.spyOn(api, "get").mockImplementation((async (url: string) => {
+      if (url === "/auth/me") return { data: ME };
+      if (url === "/notifications") return { data: { unread: 2, items: [
+        { id: "n1", kind: "x", title: "One", body: null, link: null, created_at: new Date().toISOString(), read: false },
+        { id: "n2", kind: "x", title: "Two", body: null, link: null, created_at: new Date().toISOString(), read: false },
+      ] } };
+      throw new AxiosError("unexpected GET " + url, "404");
+    }) as typeof api.get);
+    let release: () => void = () => undefined;
+    const post = vi.fn(() => new Promise((resolve) => { release = () => resolve({ data: { unread: 0 } }); }));
+    renderRoute("/dashboard", { signedIn: true, post: post as never });
+
+    const bells = await screen.findAllByRole("button", { name: "Notifications, 2 unread" });
+    await userEvent.click(bells[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+    expect(await screen.findAllByRole("button", { name: "Notifications" })).not.toHaveLength(0);
+    expect(post).toHaveBeenCalledWith("/notifications/read-all", undefined);
+    release();
+  });
 });

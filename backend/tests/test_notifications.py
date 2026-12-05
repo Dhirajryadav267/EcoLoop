@@ -167,3 +167,8 @@ def test_route_requires_configuration(client: TestClient) -> None:
     h = make_user(client, "user@example.org", ["citizen"])
     res = client.get("/api/v1/geo/route?from_lat=18.5&from_lon=73.8&to_lat=18.6&to_lon=73.9", headers=h)
     assert res.status_code == 503 and res.json()["error"]["code"] == "routing_unavailable"
+
+
+def test_api_responses_are_not_cached(client):
+    r = client.get("/api/v1/health")
+    assert r.headers["cache-control"] == "no-store"

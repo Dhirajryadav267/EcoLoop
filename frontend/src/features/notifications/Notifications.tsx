@@ -26,18 +26,44 @@ const KEY = ["notifications"] as const;
 function useNotifications(enabled: boolean, limit = 30) {
   return useQuery({
     queryKey: [...KEY, limit],
-    queryFn: async () => (await api.get<{ items: AppNotification[]; unread: number }>("/notifications", { params: { limit } })).data,
+    queryFn: async () => (await api.get<NotificationList>("/notifications", { params: { limit } })).data,
     enabled,
     refetchInterval: 45_000,
     refetchIntervalInBackground: false,
   });
 }
 
+type NotificationList = { items: AppNotification[]; unread: number };
+
+/** Marks one (id) or all (null) notifications read. The badge and list update
+ * immediately; the server's own count is applied when it replies, and the
+ * lists are refetched afterwards to stay in step. */
 function useMarkRead() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string | null) => (await api.post(id ? `/notifications/${id}/read` : "/notifications/read-all")).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    mutationFn: async (id: string | null) =>
+      (await api.post<{ unread: number }>(id ? `/notifications/${id}/read` : "/notifications/read-all")).data,
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: KEY });
+      const previous = qc.getQueriesData<NotificationList>({ queryKey: KEY });
+      qc.setQueriesData<NotificationList>({ queryKey: KEY }, (old) => {
+        if (!old) return old;
+        if (id === null) return { unread: 0, items: old.items.map((n) => ({ ...n, read: true })) };
+        const target = old.items.find((n) => n.id === id);
+        return {
+          unread: target && !target.read ? Math.max(0, old.unread - 1) : old.unread,
+          items: old.items.map((n) => (n.id === id ? { ...n, read: true } : n)),
+        };
+      });
+      return { previous };
+    },
+    onError: (_err, _id, ctx) => ctx?.previous.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSuccess: (data) => {
+      if (typeof data?.unread === "number") {
+        qc.setQueriesData<NotificationList>({ queryKey: KEY }, (old) => (old ? { ...old, unread: data.unread } : old));
+      }
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
 

@@ -45,7 +45,8 @@ describe("new e-waste request", () => {
     });
     renderRoute("/ewaste/requests/new", { signedIn: true, post: post as never });
 
-    const input = (await screen.findByText(/Add a photo/)).parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    expect(await screen.findByLabelText("Take a photo")).toHaveAttribute("capture", "environment");
+    const input = (await screen.findByLabelText("Choose from gallery")) as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([new Uint8Array(100)], "tab.png", { type: "image/png" })] } });
 
     expect(await screen.findByText(/Suggested from your photo/)).toBeInTheDocument();

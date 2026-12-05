@@ -75,7 +75,7 @@ export function MapView({
 }) {
   const start: [number, number] = origin ?? (points[0] ? [points[0].lat, points[0].lng] : [20.5937, 78.9629]);
   return (
-    <div className={`overflow-hidden rounded-xl border ${className}`}>
+    <div className={`relative isolate z-0 overflow-hidden rounded-xl border ${className}`}>
       <MapContainer center={start} zoom={12} className="size-full" scrollWheelZoom={false}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

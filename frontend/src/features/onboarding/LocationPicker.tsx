@@ -232,7 +232,7 @@ export function LocationPicker({
       </div>
 
       <div>
-        <div className="h-64 overflow-hidden rounded-lg border sm:h-72">
+        <div className="relative isolate z-0 h-64 overflow-hidden rounded-lg border sm:h-72">
           <MapContainer center={center} zoom={value.latitude != null ? 15 : 4} className="size-full" scrollWheelZoom={false}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
