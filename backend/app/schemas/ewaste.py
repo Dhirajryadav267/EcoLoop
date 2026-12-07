@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.models.ewaste import EwasteStatus, ItemCondition
 from app.schemas.food import AwareDatetime, Clean, Party, RatingBrief, TimelineEvent
-from app.schemas.onboarding import LocationIn, LocationOut
+from app.schemas.onboarding import LocationIn, LocationOut, OptionalPhone
 
 
 class ClassifyRequest(BaseModel):
@@ -67,7 +67,7 @@ class ChooseRecycler(BaseModel):
 class SchedulePickup(BaseModel):
     scheduled_for: AwareDatetime
     collector_name: Clean = Field(default=None, max_length=200)
-    collector_phone: Clean = Field(default=None, max_length=32, pattern=r"^\+?[0-9()\-\s]*$")
+    collector_phone: OptionalPhone = Field(default=None, max_length=32)
     notes: Clean = Field(default=None, max_length=500)
 
 

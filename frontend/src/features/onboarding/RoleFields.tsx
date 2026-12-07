@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import { cleanPhoneInput, PHONE_MAX_LENGTH, phoneError } from "@/utils/validation";
 
 import { Input, Label } from "@/components/ui/input";
 import {
@@ -172,7 +173,8 @@ export function validateOrg(d: OrgDraft, { registrationRequired }: { registratio
   const e: Errors & { location?: LocationErrors } = {};
   if (d.name.trim().length < 2) e.name = "Enter the organization's name.";
   if (registrationRequired && !d.registration_number.trim()) e.registration_number = "This is needed for verification.";
-  if (d.contact_phone && !/^\+?[0-9()\-\s]{6,}$/.test(d.contact_phone.trim())) e.contact_phone = "Enter a valid phone number.";
+  const phoneErr = phoneError(d.contact_phone);
+  if (phoneErr) e.contact_phone = phoneErr;
   if (d.contact_email && !/^\S+@\S+\.\S+$/.test(d.contact_email.trim())) e.contact_email = "Enter a valid email address.";
   if (!d.sameLocation) {
     const loc = validateLocation(d.location);
@@ -224,7 +226,7 @@ export function OrgFields({
           error={errors.registration_number}
           hint={registrationHint}
         />
-        <TextInput id={`${prefix}-phone`} label="Contact phone (optional)" type="tel" value={value.contact_phone} onChange={(v) => set("contact_phone", v)} error={errors.contact_phone} />
+        <TextInput id={`${prefix}-phone`} label="Contact phone (optional)" type="tel" inputMode="tel" maxLength={PHONE_MAX_LENGTH} placeholder="020 5555 0101" value={value.contact_phone} onChange={(v) => set("contact_phone", cleanPhoneInput(v))} error={errors.contact_phone} />
         <TextInput id={`${prefix}-email`} label="Contact email (optional)" type="email" value={value.contact_email} onChange={(v) => set("contact_email", v)} error={errors.contact_email} />
       </div>
       <TextInput id={`${prefix}-web`} label="Website (optional)" value={value.website} onChange={(v) => set("website", v)} placeholder="example.org" />

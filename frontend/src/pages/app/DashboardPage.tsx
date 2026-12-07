@@ -200,7 +200,7 @@ function LiveNearYou() {
       params: radius ? { radius_km: radius } : { everywhere: true }, paramsSerializer: { indexes: null },
     })).data,
     staleTime: 0, // always reload on open, so a post made a moment ago shows up
-    refetchInterval: 30_000,
+    refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   });
 

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { EwasteReviews, RatingBadge } from "@/features/reviews/Reviews";
+import { cleanPhoneInput, numberError, PHONE_MAX_LENGTH, phoneError } from "@/utils/validation";
 import { EwasteNextStep } from "@/components/NextStep";
 import { Check, Cpu, Loader2, MapPin, Plus, Recycle, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -96,7 +97,7 @@ export function RecyclerRequestsPage() {
   const { data, isPending, error } = useQuery({
     queryKey: ["ewaste", "recycler"],
     queryFn: async () => (await api.get<{ items: EwasteRequest[] }>("/ewaste/recycler/requests")).data,
-    refetchInterval: 60_000,
+    refetchInterval: 15_000,
   });
   const groups = {
     new: (s: EwasteStatus) => s === "matched",
@@ -192,6 +193,8 @@ function RecyclerActions({ r }: { r: EwasteRequest }) {
   });
   const [collector, setCollector] = useState(r.pickup?.collector_name ?? "");
   const [phone, setPhone] = useState(r.pickup?.collector_phone ?? "");
+  const [scheduleError, setScheduleError] = useState<string | undefined>();
+  const [weightError, setWeightError] = useState<string | undefined>();
   const [weight, setWeight] = useState(r.estimated_weight_kg != null ? String(r.estimated_weight_kg) : "");
   const run = (path: string, body?: unknown) => action.mutate({ path: `/ewaste/requests/${r.id}/${path}`, body });
 
@@ -215,21 +218,34 @@ function RecyclerActions({ r }: { r: EwasteRequest }) {
         )
       )}
       {(r.status === "accepted" || r.status === "pickup_scheduled") && (
-        <form className="space-y-3 rounded-md border p-3" onSubmit={(e) => { e.preventDefault(); run("schedule", { scheduled_for: new Date(when).toISOString(), collector_name: collector.trim() || null, collector_phone: phone.trim() || null }); }}>
+        <form className="space-y-3 rounded-md border p-3" onSubmit={(e) => {
+          e.preventDefault();
+          const at = new Date(when);
+          const err = !when || Number.isNaN(at.getTime()) ? "Choose the pickup time." : at.getTime() < Date.now() - 5 * 60_000 ? "The pickup time can't be in the past." : phoneError(phone);
+          setScheduleError(err);
+          if (!err) run("schedule", { scheduled_for: at.toISOString(), collector_name: collector.trim() || null, collector_phone: phone.trim() || null });
+        }}>
           <p className="text-sm font-medium">{r.status === "pickup_scheduled" ? "Reschedule pickup" : "Schedule pickup"}</p>
           <p className="text-xs text-muted-foreground">Requester is available {formatDateTime(r.preferred_from)} – {formatDateTime(r.preferred_to)}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1"><Label htmlFor="sch-when">Pickup time</Label><Input id="sch-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="sch-name">Collector name</Label><Input id="sch-name" value={collector} onChange={(e) => setCollector(e.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="sch-phone">Collector phone</Label><Input id="sch-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="sch-name">Collector name</Label><Input id="sch-name" maxLength={100} value={collector} onChange={(e) => setCollector(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="sch-phone">Collector phone</Label><Input id="sch-phone" type="tel" inputMode="tel" maxLength={PHONE_MAX_LENGTH} placeholder="98765 43210" value={phone} onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} /></div>
           </div>
+          {scheduleError && <p className="text-sm text-destructive" role="alert">{scheduleError}</p>}
           <Button type="submit" size="sm" disabled={action.isPending}>Save schedule</Button>
         </form>
       )}
       {r.status === "pickup_scheduled" && <Button disabled={action.isPending} onClick={() => run("picked-up")}>Mark picked up</Button>}
       {r.status === "picked_up" && (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run("received", { received_weight_kg: Number(weight) }); }}>
-          <div className="space-y-1"><Label htmlFor="rcv-wt">Weight received (kg)</Label><Input id="rcv-wt" type="number" min={0} step="any" value={weight} onChange={(e) => setWeight(e.target.value)} required /></div>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          const err = numberError(weight, { min: 0, max: 100_000, label: "the weight received" });
+          setWeightError(err);
+          if (!err) run("received", { received_weight_kg: Number(weight) });
+        }}>
+          <div className="space-y-1"><Label htmlFor="rcv-wt">Weight received (kg)</Label><Input id="rcv-wt" type="number" min={0} max={100000} step="any" value={weight} onChange={(e) => setWeight(e.target.value)} required /></div>
+          {weightError && <p className="w-full text-sm text-destructive" role="alert">{weightError}</p>}
           <Button type="submit" disabled={action.isPending || weight === "" || Number(weight) < 0}>Record receipt</Button>
         </form>
       )}

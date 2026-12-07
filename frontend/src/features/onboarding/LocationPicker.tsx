@@ -1,6 +1,7 @@
 import "leaflet/dist/leaflet.css";
 
 import L from "leaflet";
+import { postalCodeError } from "@/utils/validation";
 import { Crosshair, Loader2, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
@@ -35,7 +36,12 @@ export function validateLocation(v: LocationDraft): LocationErrors {
   const e: LocationErrors = {};
   if (!v.address_line.trim()) e.address_line = "Enter the street address.";
   if (!v.city.trim()) e.city = "Enter the city.";
+  else if (/\d/.test(v.city)) e.city = "Enter the city name (no digits).";
   if (!/^[A-Za-z]{2}$/.test(v.country.trim())) e.country = "Use a 2-letter country code, e.g. IN.";
+  else {
+    const pc = postalCodeError(v.postal_code, v.country);
+    if (pc) e.postal_code = pc;
+  }
   if (v.latitude == null || v.longitude == null) e.pin = "Place the pin on the map (search, use your location, or click the map).";
   return e;
 }
@@ -172,6 +178,8 @@ export function LocationPicker({
           value={(value[key] as string | null) ?? ""}
           aria-invalid={err ? true : undefined}
           aria-describedby={err ? `${id}-error` : undefined}
+          maxLength={key === "country" ? 2 : key === "postal_code" ? 10 : key === "address_line" ? 500 : 120}
+          inputMode={key === "postal_code" && value.country.toUpperCase() === "IN" ? "numeric" : undefined}
           onChange={(e) => onChange({ ...value, [key]: e.target.value })}
         />
         {err && (

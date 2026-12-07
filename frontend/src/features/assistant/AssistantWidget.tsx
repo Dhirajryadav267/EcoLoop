@@ -20,7 +20,11 @@ export function AssistantWidget({ raised = false }: { raised?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => endRef.current?.scrollIntoView?.({ block: "end" }), [messages, open]);
+  // Block body on purpose: newer browsers return a Promise from scrollIntoView,
+  // and React would try to call it as the effect's cleanup and crash.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [messages, open]);
   if (!user || !user.onboarding_completed) return null;
 
   const send = async (e: React.FormEvent) => {

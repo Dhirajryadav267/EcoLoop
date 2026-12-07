@@ -41,7 +41,7 @@ export function DiscoverPage() {
       return (await api.get<DonationList>("/food/discover", { params })).data;
     },
     enabled: ngo?.verification_status === "verified",
-    refetchInterval: 60_000,
+    refetchInterval: 15_000,
   });
 
   if (!ngo) {

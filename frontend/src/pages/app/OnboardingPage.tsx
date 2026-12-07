@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { cleanPhoneInput, nameError, PHONE_MAX_LENGTH, phoneError } from "@/utils/validation";
 import { useNavigate } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
@@ -108,8 +109,8 @@ export function OnboardingPage() {
     switch (id) {
       case "about":
         return {
-          fullName: fullName.trim() ? undefined : "Enter your name.",
-          phone: /^\+?[0-9()\-\s]{6,}$/.test(phone.trim()) ? undefined : "Enter a phone number we can reach you on for pickups.",
+          fullName: nameError(fullName),
+          phone: phoneError(phone, true),
         };
       case "password":
         if (skipPassword) return {};
@@ -210,7 +211,7 @@ export function OnboardingPage() {
         {step === "about" && (
           <div className="space-y-4">
             <TextInput id="ob-name" label="Full name" autoComplete="name" value={fullName} onChange={setFullName} error={e.fullName} />
-            <TextInput id="ob-phone" label="Phone number" type="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={setPhone} error={e.phone}
+            <TextInput id="ob-phone" label="Phone number" type="tel" autoComplete="tel" inputMode="tel" maxLength={PHONE_MAX_LENGTH} placeholder="+91 98765 43210" value={phone} onChange={(v) => setPhone(cleanPhoneInput(v))} error={e.phone}
               hint="Shared only with the people coordinating your pickups or donations." />
           </div>
         )}

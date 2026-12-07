@@ -1,5 +1,6 @@
 import { Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
+import { cleanPhoneInput, nameError, PHONE_MAX_LENGTH, phoneError } from "@/utils/validation";
 import { useNavigate } from "react-router-dom";
 
 import { FormAlert } from "@/components/forms";
@@ -83,8 +84,8 @@ function PersonalCard({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const errs = {
-      name: name.trim() ? undefined : "Enter your name.",
-      phone: /^\+?[0-9()\-\s]{6,}$/.test(phone.trim()) ? undefined : "Enter a valid phone number.",
+      name: nameError(name),
+      phone: phoneError(phone, true),
     };
     setErrors(errs);
     if (hasErrors(errs)) return;
@@ -101,7 +102,7 @@ function PersonalCard({ user, onSaved }: { user: Me; onSaved: (me: Me) => void }
           {status && <FormAlert tone={status.tone}>{status.text}</FormAlert>}
           <div className="grid gap-4 sm:grid-cols-2">
             <TextInput id="acc-name" label="Full name" autoComplete="name" value={name} onChange={setName} error={errors.name} />
-            <TextInput id="acc-phone" label="Phone" type="tel" autoComplete="tel" value={phone} onChange={setPhone} error={errors.phone} />
+            <TextInput id="acc-phone" label="Phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={PHONE_MAX_LENGTH} placeholder="98765 43210" value={phone} onChange={(v) => setPhone(cleanPhoneInput(v))} error={errors.phone} />
           </div>
           <SaveButton busy={busy} />
         </form>

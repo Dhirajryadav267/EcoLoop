@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { ScrollToHash } from "@/app/ScrollToHash";
@@ -25,6 +25,7 @@ import { MyDonationsPage } from "@/pages/food/MyDonationsPage";
 import { MyPickupsPage, NgoRequestsPage } from "@/pages/food/NgoAndPickupPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { StatusPage } from "@/pages/StatusPage";
+import { setDataChangedHandler } from "@/services/api";
 
 import { AccountPage, AdminPage, AdminVerificationsPage, DiscoverPage, DonationDetailPage, DonationEditorPage, EwasteRequestDetailPage, HistoryPage, MyEwasteRequestsPage, ReviewsPage, NewEwasteRequestPage, OnboardingPage, RecyclerRequestsPage } from "@/app/lazyPages";
 
@@ -81,9 +82,14 @@ export function App() {
     () =>
       new QueryClient({
         // Data re-checks when the tab regains focus or reconnects; live screens also poll.
-        defaultOptions: { queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true, refetchOnReconnect: true } },
+        defaultOptions: { queries: { retry: 1, staleTime: 3_000, refetchOnWindowFocus: true, refetchOnReconnect: true } },
       }),
   );
+  // Any change you make refreshes every list and page you have open.
+  useEffect(() => {
+    setDataChangedHandler(() => void queryClient.invalidateQueries());
+    return () => setDataChangedHandler(null);
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

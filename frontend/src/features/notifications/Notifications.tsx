@@ -46,7 +46,7 @@ function useNotifications(enabled: boolean, limit = 30, category: Category = "al
     queryKey: [...KEY, limit, category],
     queryFn: async () => (await api.get<NotificationList>("/notifications", { params: category === "all" ? { limit } : { limit, category } })).data,
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: 8_000, // a new notification refreshes everything on screen
     refetchIntervalInBackground: false,
   });
 }

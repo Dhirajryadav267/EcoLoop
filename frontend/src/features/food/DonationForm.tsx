@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { numberError } from "@/utils/validation";
 
 import { FormAlert } from "@/components/forms";
 import { Button } from "@/components/ui/button";
@@ -92,10 +93,11 @@ type Errors = Record<string, string | undefined> & { location?: LocationErrors }
 function validate(d: Draft): Errors {
   const e: Errors = {};
   if (d.title.trim().length < 3) e.title = "Give the donation a short title.";
+  else if (d.title.trim().length > 120) e.title = "Keep the title under 120 characters.";
   if (!d.category) e.category = "Choose a category.";
   if (!d.diet) e.diet = "Choose one.";
-  const q = Number(d.quantity);
-  if (!d.quantity || Number.isNaN(q) || q <= 0) e.quantity = "Enter how much there is.";
+  const qErr = numberError(d.quantity, { min: 0, minExclusive: true, max: 100_000, label: "how much there is" });
+  if (qErr) e.quantity = qErr;
   if (!d.storage_method) e.storage_method = "Choose how it's stored.";
   const prepared = fromLocalInput(d.prepared_at);
   const deadline = fromLocalInput(d.pickup_deadline);
@@ -105,7 +107,10 @@ function validate(d: Draft): Errors {
   if (!deadline) e.pickup_deadline = "Enter the latest pickup time.";
   else if (prepared && deadline <= prepared) e.pickup_deadline = "Must be after the preparation time.";
   if (safe && deadline && safe < deadline) e.safe_until = "Can't be earlier than the pickup deadline.";
-  if (d.storage_temperature_c && Number.isNaN(Number(d.storage_temperature_c))) e.storage_temperature_c = "Enter a number.";
+  if (d.storage_temperature_c) {
+    const tErr = numberError(d.storage_temperature_c, { min: -40, max: 100, label: "a temperature" });
+    if (tErr) e.storage_temperature_c = tErr;
+  }
   const loc = validateLocation(d.location);
   if (Object.keys(loc).length) e.location = loc;
   return e;

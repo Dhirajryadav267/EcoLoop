@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { numberError } from "@/utils/validation";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -110,8 +111,12 @@ export function NewEwasteRequestPage() {
     items.forEach((it) => {
       const ie: Record<string, string> = {};
       if (!it.confirmed_category) ie.category = "Choose a category.";
-      if (!/^\d+$/.test(it.quantity) || Number(it.quantity) < 1) ie.quantity = "Enter a whole number.";
-      if (it.approx_weight_kg && !(Number(it.approx_weight_kg) > 0)) ie.weight = "Enter a positive number.";
+      const qErr = numberError(it.quantity, { min: 1, max: 1000, integer: true, label: "how many" });
+      if (qErr) ie.quantity = qErr;
+      if (it.approx_weight_kg) {
+        const wErr = numberError(it.approx_weight_kg, { min: 0, minExclusive: true, max: 10_000, label: "a weight" });
+        if (wErr) ie.weight = wErr;
+      }
       if (Object.keys(ie).length) e[`item-${it.key}`] = ie;
     });
     const loc = validateLocation(location);

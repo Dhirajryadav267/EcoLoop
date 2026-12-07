@@ -19,6 +19,7 @@ from app.models.catalog import (
 )
 from app.models.enums import Role
 from app.schemas.common import normalise_email
+from app.schemas.validators import check_person_name, check_phone, check_postal_code
 
 
 def _clean(value: str | None) -> str | None:
@@ -49,7 +50,9 @@ Clean = Annotated[str | None, AfterValidator(_clean)]
 ContactEmail = Annotated[str | None, AfterValidator(_clean), AfterValidator(_email_or_none)]
 Website = Annotated[str | None, AfterValidator(_clean), AfterValidator(_website_or_none)]
 Required = Annotated[str, AfterValidator(_required)]
-Phone = Annotated[str, Field(min_length=6, max_length=32, pattern=r"^\+?[0-9()\-\s]{6,}$"), AfterValidator(_required)]
+Phone = Annotated[str, Field(min_length=6, max_length=32), AfterValidator(_required), AfterValidator(check_phone)]
+OptionalPhone = Annotated[str | None, AfterValidator(_clean), AfterValidator(check_phone)]
+PersonName = Annotated[str, AfterValidator(_required), AfterValidator(check_person_name)]
 
 
 class LocationIn(BaseModel):
@@ -66,12 +69,17 @@ class LocationIn(BaseModel):
     def _upper(cls, v: str) -> str:
         return v.upper()
 
+    @model_validator(mode="after")
+    def _postal(self) -> "LocationIn":
+        self.postal_code = check_postal_code(self.postal_code, self.country)
+        return self
+
 
 class OrganizationBase(BaseModel):
     name: Required = Field(min_length=2, max_length=200)
     registration_number: Clean = Field(default=None, max_length=100)
     description: Clean = Field(default=None, max_length=1000)
-    contact_phone: Clean = Field(default=None, max_length=32, pattern=r"^\+?[0-9()\-\s]*$")
+    contact_phone: OptionalPhone = Field(default=None, max_length=32)
     contact_email: ContactEmail = Field(default=None, max_length=320)
     website: Website = Field(default=None, max_length=500)
     # None = same as the person's own location.
@@ -117,7 +125,7 @@ class VolunteerDetails(BaseModel):
 
 
 class OnboardingRequest(BaseModel):
-    full_name: Required = Field(max_length=200)
+    full_name: PersonName = Field(max_length=200)
     phone: Phone
     # Only for accounts without a password (e.g. Google sign-ups). Optional.
     password: str | None = Field(default=None, max_length=128)
@@ -178,7 +186,7 @@ class OrganizationUpdate(BaseModel):
     name: Clean = Field(default=None, min_length=2, max_length=200)
     registration_number: Clean = Field(default=None, max_length=100)
     description: Clean = Field(default=None, max_length=1000)
-    contact_phone: Clean = Field(default=None, max_length=32, pattern=r"^\+?[0-9()\-\s]*$")
+    contact_phone: OptionalPhone = Field(default=None, max_length=32)
     contact_email: ContactEmail = Field(default=None, max_length=320)
     website: Website = Field(default=None, max_length=500)
     business_type: DonorType | None = None

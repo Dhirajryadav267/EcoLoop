@@ -21,7 +21,7 @@ export function useDonation(id: string) {
     queryKey: foodKeys.donation(id),
     queryFn: async () => (await api.get<Donation>(`/food/donations/${id}`)).data,
     enabled: Boolean(id),
-    refetchInterval: 15_000, // the other side's actions show up without a reload
+    refetchInterval: 8_000, // the other side's actions show up without a reload
   });
 }
 

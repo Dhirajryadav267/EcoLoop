@@ -51,6 +51,27 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshing;
 }
 
+// --- Live sync -----------------------------------------------------------------------------
+// After any successful change (POST/PUT/PATCH/DELETE) every page's data is
+// refreshed, so the result shows up everywhere at once without a reload.
+let onDataChanged: (() => void) | null = null;
+let changeTimer: ReturnType<typeof setTimeout> | null = null;
+const NO_SYNC = ["/auth/refresh", "/auth/token", "/auth/logout", "/notifications", "/ai/", "/geo/", "/uploads", "/assistant"];
+
+export function setDataChangedHandler(handler: (() => void) | null) {
+  onDataChanged = handler;
+}
+
+api.interceptors.response.use((res) => {
+  const method = (res.config.method ?? "get").toLowerCase();
+  const url = res.config.url ?? "";
+  if (onDataChanged && !["get", "head", "options"].includes(method) && !NO_SYNC.some((p) => url.startsWith(p))) {
+    if (changeTimer) clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => { changeTimer = null; onDataChanged?.(); }, 50);
+  }
+  return res;
+});
+
 api.interceptors.request.use((config) => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;

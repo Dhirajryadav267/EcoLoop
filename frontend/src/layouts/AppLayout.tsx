@@ -126,7 +126,9 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [drawer, setDrawer] = useState(false);
-  useEffect(() => setDrawer(false), [location.pathname]);
+  useEffect(() => {
+    setDrawer(false);
+  }, [location.pathname]);
   useEffect(() => {
     if (user) prefetchPages();
   }, [user]);
