@@ -136,7 +136,7 @@ export function HistoryCard({ e, viewer = "you" }: { e: HistoryEntry; viewer?: "
                 {r.by}: <Stars value={r.rating} />
               </span>
             ))}
-            {e.ratings && e.completed && e.ratings.length === 0 && <span>No ratings yet</span>}
+            {viewer === "admin" && e.completed && (e.ratings?.length ?? 0) === 0 && <span>No ratings yet</span>}
             {viewer === "you" && e.reviewed && <span className="inline-flex items-center gap-1 text-forest-800"><CheckCircle2 className="size-3.5" aria-hidden="true" /> You reviewed this</span>}
             {viewer === "you" && e.can_rate && (
               <Link to={`${e.link}#reviews`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
