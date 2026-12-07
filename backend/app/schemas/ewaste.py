@@ -72,7 +72,7 @@ class SchedulePickup(BaseModel):
 
 
 class RecordReceipt(BaseModel):
-    received_weight_kg: float = Field(ge=0, le=100_000)
+    received_weight_kg: float = Field(gt=0, le=100_000)
     notes: Clean = Field(default=None, max_length=1000)
 
 

@@ -291,3 +291,16 @@ def test_answer_is_found_after_reasoning_text(world, fake_storage, vision) -> No
         file_id = upload(c, world["citizen"], fake_storage)
         res = c.post("/api/v1/ewaste/classify", headers=world["citizen"], json={"file_id": file_id}).json()
     assert res["status"] == "ok" and res["predicted_category"] == "chargers_adapters" and res["error_code"] is None
+
+
+@pytest.mark.parametrize("weight", [0, -1.5])
+def test_received_weight_must_be_positive(client: TestClient, world, weight: float) -> None:  # type: ignore[no-untyped-def]
+    rid = matched(client, world)
+    rec = world["rec_a"]
+    client.post(f"/api/v1/ewaste/requests/{rid}/accept", headers=rec)
+    when = (datetime.now(UTC) + timedelta(hours=5)).isoformat()
+    client.post(f"/api/v1/ewaste/requests/{rid}/schedule", headers=rec, json={"scheduled_for": when})
+    client.post(f"/api/v1/ewaste/requests/{rid}/picked-up", headers=rec)
+    res = client.post(f"/api/v1/ewaste/requests/{rid}/received", headers=rec, json={"received_weight_kg": weight})
+    assert res.status_code == 422
+    assert client.get(f"/api/v1/ewaste/requests/{rid}", headers=rec).json()["status"] == "picked_up"

@@ -238,15 +238,15 @@ function RecyclerActions({ r }: { r: EwasteRequest }) {
       )}
       {r.status === "pickup_scheduled" && <Button disabled={action.isPending} onClick={() => run("picked-up")}>Mark picked up</Button>}
       {r.status === "picked_up" && (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
           e.preventDefault();
-          const err = numberError(weight, { min: 0, max: 100_000, label: "the weight received" });
+          const err = numberError(weight, { min: 0, minExclusive: true, max: 100_000, label: "the weight received" });
           setWeightError(err);
           if (!err) run("received", { received_weight_kg: Number(weight) });
         }}>
           <div className="space-y-1"><Label htmlFor="rcv-wt">Weight received (kg)</Label><Input id="rcv-wt" type="number" min={0} max={100000} step="any" value={weight} onChange={(e) => setWeight(e.target.value)} required /></div>
           {weightError && <p className="w-full text-sm text-destructive" role="alert">{weightError}</p>}
-          <Button type="submit" disabled={action.isPending || weight === "" || Number(weight) < 0}>Record receipt</Button>
+          <Button type="submit" disabled={action.isPending || weight.trim() === ""}>Record receipt</Button>
         </form>
       )}
       {r.status === "received_by_recycler" && <Button disabled={action.isPending} onClick={() => run("processing")}>Start processing</Button>}
