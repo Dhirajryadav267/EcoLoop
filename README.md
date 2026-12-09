@@ -1,4 +1,5 @@
 # EcoLoop
+# EcoLoop
 
 **AI-Powered Smart Waste Management, Collection and Redistribution Platform**
 *Give Waste a New Way Forward.*
