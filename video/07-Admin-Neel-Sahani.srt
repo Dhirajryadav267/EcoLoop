@@ -1,0 +1,79 @@
+1
+00:00:01,712 --> 00:00:10,762
+In this demo, the EcoLoop administrator reviews platform health, verifies a new NGO, and moderates users and reviews.
+
+2
+00:00:24,531 --> 00:00:36,911
+The admin overview shows live figures, all calculated from database records: users, open donations and requests, meals delivered, and kilograms of e-waste recycled.
+
+3
+00:00:38,595 --> 00:00:42,385
+One organisation is waiting for verification.
+
+4
+00:00:44,590 --> 00:00:50,180
+A chart tracks completions per day, with a table view for accessibility.
+
+5
+00:00:51,924 --> 00:01:01,044
+Below that, recent activity across the platform, and a summary of review health, including low ratings that may need attention.
+
+6
+00:01:07,175 --> 00:01:18,145
+Malad Seva Trust, a new shelter kitchen in Malad, has registered as an NGO. Until it's verified, it cannot see or request any food.
+
+7
+00:01:19,874 --> 00:01:26,934
+The admin checks the registration number and details, then verifies it, or rejects it with a reason.
+
+8
+00:01:31,894 --> 00:01:38,564
+Verified. The trust is notified and can start receiving donations straight away.
+
+9
+00:01:42,382 --> 00:01:47,352
+The verified list shows every approved NGO and recycler.
+
+10
+00:01:53,473 --> 00:02:04,873
+Under Users, he can search anyone by name or email, see their roles, and disable an account if needed. Every change requires a reason and is logged.
+
+11
+00:02:15,229 --> 00:02:23,319
+For any user, he can open their full history and ratings, for example Rohan Kapoor's donations and who received them.
+
+12
+00:02:28,178 --> 00:02:33,098
+Activity shows what's happening right now across food and e-waste.
+
+13
+00:02:37,385 --> 00:02:44,605
+History lists every donation and collection on the platform, who took part, and the rating each side gave.
+
+14
+00:02:48,856 --> 00:03:00,996
+Reviews has rating statistics and filters. If a review is abusive or unfair, the admin can hide it. Hidden reviews stay visible to admins for the record.
+
+15
+00:03:05,222 --> 00:03:14,512
+The audit log records every important action, such as verifications, role changes and account suspensions, with who did it and when.
+
+16
+00:03:18,504 --> 00:03:23,714
+Food and e-waste categories can be managed without any code changes.
+
+17
+00:03:27,690 --> 00:03:33,350
+Settings control how matching is weighted, such as distance against capacity.
+
+18
+00:03:37,945 --> 00:03:50,375
+Platform status checks the database, file storage and AI services, so problems are spotted early. In this local demo, storage and AI run in a simplified mode.
+
+19
+00:03:55,056 --> 00:04:03,046
+And the API documentation lets developers explore every endpoint securely, right from the admin area.
+
+20
+00:04:04,294 --> 00:04:10,004
+With these tools, the admin keeps EcoLoop safe and trustworthy for everyone.

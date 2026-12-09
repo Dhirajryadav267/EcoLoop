@@ -1,0 +1,67 @@
+1
+00:00:01,984 --> 00:00:17,964
+Welcome to EcoLoop. It connects people who have surplus food or old electronics with verified NGOs, volunteers and recyclers across Mumbai. This first video gives a quick tour and shows how anyone can join.
+
+2
+00:00:22,474 --> 00:00:30,804
+This is the public home page. Visitors can choose to donate surplus food or recycle e-waste right away.
+
+3
+00:00:32,499 --> 00:00:46,279
+EcoLoop has two programmes. Food rescue moves fresh surplus food from restaurants, caterers and homes to NGOs. E-waste recycling sends old devices to authorised recyclers.
+
+4
+00:00:49,103 --> 00:00:55,993
+Each programme is explained step by step, so donors and partners know exactly what happens.
+
+5
+00:01:00,912 --> 00:01:13,632
+There are five roles: food donors, NGOs, volunteers, citizens with e-waste, and recyclers. An administrator verifies partners and keeps the platform safe.
+
+6
+00:01:14,842 --> 00:01:25,592
+Impact figures come straight from completed records, such as meals delivered and kilograms of e-waste recycled. Nothing is estimated or made up.
+
+7
+00:01:26,780 --> 00:01:38,130
+Safety is built in. NGOs and recyclers are verified, exact addresses are shared only after a request is accepted, and every action is logged.
+
+8
+00:01:44,172 --> 00:01:51,032
+Joining takes a minute. Let's sign up Kabir Malhotra, who lives in Bandra West.
+
+9
+00:02:06,222 --> 00:02:18,532
+A short guided setup follows. First, his name and phone number. Inputs are checked, so if a phone number has too many digits, EcoLoop explains what's wrong.
+
+10
+00:02:24,919 --> 00:02:31,659
+A valid ten-digit mobile number, or one with the plus nine one country code, is accepted.
+
+11
+00:02:38,616 --> 00:02:49,436
+His location is used to match him with nearby donations, NGOs and recyclers. The exact address is only shared with the people handling his pickups.
+
+12
+00:03:04,164 --> 00:03:12,904
+He picks the right match, and the map pin and address fields are filled in for him. He can drag the pin to his exact building.
+
+13
+00:03:16,685 --> 00:03:29,185
+Next, Kabir chooses how he wants to take part. One account can hold several roles, for example a citizen recycling electronics who also volunteers for food pickups.
+
+14
+00:03:36,764 --> 00:03:43,964
+For volunteering, he tells EcoLoop how he travels, which days he's free, and how far he'll go.
+
+15
+00:03:55,972 --> 00:04:00,172
+A final review shows everything before he confirms.
+
+16
+00:04:05,154 --> 00:04:15,884
+And he's in. A confirmation email is sent so he can always recover his account, and his dashboard is ready with shortcuts for each of his roles.
+
+17
+00:04:17,121 --> 00:04:26,121
+The next videos follow each role in detail, from a restaurant in Bandra to a recycler in Kurla, and finally the admin console.

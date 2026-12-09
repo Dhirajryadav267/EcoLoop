@@ -1,0 +1,39 @@
+1
+00:00:01,228 --> 00:00:15,268
+This last demo covers the features that keep everyone informed: notifications, history, reviews and the Ask EcoLoop assistant. We'll see them through Priya Mehta, a caterer in Andheri East.
+
+2
+00:00:30,145 --> 00:00:40,035
+The bell shows unread notifications: a new request, the request she accepted, the pickup, the delivery, and an invitation to rate the NGO.
+
+3
+00:00:44,563 --> 00:00:51,763
+The notifications page groups everything, with filters for activity, reviews and account messages.
+
+4
+00:00:55,273 --> 00:01:00,793
+Under Reviews, there's a rating request for the paneer donation she just completed.
+
+5
+00:01:08,480 --> 00:01:13,180
+The link opens the donation and jumps straight to the rating section.
+
+6
+00:01:25,090 --> 00:01:32,270
+She rates Annadaan Food Bank five stars. The NGO is notified about the new review.
+
+7
+00:01:36,931 --> 00:01:46,241
+History lists all her donations, with tabs for food and e-waste. Each card shows who received it, who picked it up, and when.
+
+8
+00:01:53,839 --> 00:02:01,449
+The Reviews page shows the ratings she has received, her average score, and the reviews she has written for others.
+
+9
+00:02:16,645 --> 00:02:30,035
+Ask EcoLoop answers questions about using the platform, food rescue and e-waste. It's careful: it doesn't give food-safety verdicts, and it has no access to anyone's personal data.
+
+10
+00:02:39,150 --> 00:02:47,720
+Thank you for watching. EcoLoop helps Mumbai turn waste into opportunity, one donation and one device at a time.

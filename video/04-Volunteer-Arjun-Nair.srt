@@ -1,0 +1,35 @@
+1
+00:00:01,176 --> 00:00:09,456
+In this demo, volunteer Arjun Nair collects the food that Annadaan Food Bank requested, and delivers it to Dharavi.
+
+2
+00:00:27,154 --> 00:00:36,034
+My pickups shows Arjun's tasks. The paneer and rotis from Shubh Laabh Caterers are waiting at the top of his to-do list.
+
+3
+00:00:43,463 --> 00:00:51,193
+The pickup page has the exact address, a map, and a directions link that opens navigation on his phone.
+
+4
+00:00:55,632 --> 00:01:02,252
+Contact numbers for the caterer and the NGO are right here, in case he needs to call ahead.
+
+5
+00:01:07,992 --> 00:01:16,172
+At the kitchen, he collects the food and taps picked up. The donor and the NGO both see the update instantly.
+
+6
+00:01:20,150 --> 00:01:25,140
+After the ride to Dharavi, he hands it over and marks it delivered.
+
+7
+00:01:26,501 --> 00:01:35,571
+The food bank confirms they received it, and the donation is completed. Every step is recorded in the timeline with its time.
+
+8
+00:01:42,384 --> 00:01:51,574
+His history shows every delivery he has made, who donated it and who received it. It's a record of his contribution to the city.
+
+9
+00:01:52,801 --> 00:02:00,821
+Volunteers like Arjun close the loop between kitchens and communities. Next, we switch to e-waste.

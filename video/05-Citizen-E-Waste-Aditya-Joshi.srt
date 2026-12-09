@@ -1,0 +1,47 @@
+1
+00:00:01,181 --> 00:00:10,161
+In this demo, Aditya Joshi from Powai requests a pickup for his old electronics, and chooses an authorised recycler.
+
+2
+00:00:21,442 --> 00:00:29,912
+Aditya's dashboard shows how many items he has recycled so far and the total weight, all from recyclers' records.
+
+3
+00:00:34,570 --> 00:00:43,980
+He starts with a photo of each item. EcoLoop can suggest the category from the photo, but he always confirms it himself.
+
+4
+00:01:00,118 --> 00:01:11,588
+He picks the category and condition, and adds the quantity and approximate weight. Each item is validated, so impossible quantities or weights are caught early.
+
+5
+00:01:17,192 --> 00:01:21,342
+A second item, his old chargers and adapters.
+
+6
+00:01:26,399 --> 00:01:34,729
+His address is already filled in from his profile. He sets when he's available, and adds a note for the collector.
+
+7
+00:01:44,129 --> 00:01:59,849
+EcoLoop now shows verified recyclers that serve Powai and explains each match. GreenCircuit accepts all his items. ReNew is closer, but it doesn't take chargers, so it's marked as not a match.
+
+8
+00:02:07,685 --> 00:02:18,295
+He chooses GreenCircuit E-Recyclers in Kurla. They're notified immediately. His exact address is shared only once they accept.
+
+9
+00:02:19,787 --> 00:02:30,297
+A little later, GreenCircuit accepts and schedules the pickup for tomorrow. Aditya's page updates on its own, with the collector's name and number.
+
+10
+00:02:34,035 --> 00:02:42,335
+From here he can follow every stage: picked up, received at the facility, processing, recycled and completed.
+
+11
+00:02:46,882 --> 00:02:58,112
+My collections lists all his requests. His earlier collection of two laptops and three phones was fully recycled, and he rated the recycler five stars.
+
+12
+00:02:59,437 --> 00:03:07,577
+That's the citizen side of e-waste. Next, we see the same request from the recycler's point of view.

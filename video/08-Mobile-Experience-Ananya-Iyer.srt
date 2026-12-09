@@ -1,0 +1,47 @@
+1
+00:00:00,915 --> 00:00:12,815
+EcoLoop works just as well on a phone. In this demo, Ananya Iyer from Powai, who is both a food donor and a citizen recycler, uses it on mobile.
+
+2
+00:00:25,034 --> 00:00:34,704
+On a phone, the dashboard stacks neatly. Large shortcut cards take her straight to donating food or recycling electronics.
+
+3
+00:00:36,405 --> 00:00:43,105
+Her recent history and ratings are just below, followed by the live map of activity near her.
+
+4
+00:00:45,698 --> 00:00:51,958
+The top bar has one-tap shortcuts to History and Reviews, next to the notification bell.
+
+5
+00:00:56,694 --> 00:01:03,154
+History fits the small screen, with who donated, who received and who collected each item.
+
+6
+00:01:06,705 --> 00:01:14,575
+The menu slides in from the side with every section for her roles: food donations, e-waste, and her account.
+
+7
+00:01:19,147 --> 00:01:27,687
+Listing food works the same way on mobile. She can even take the photo with her phone's camera directly from the form.
+
+8
+00:01:36,276 --> 00:01:42,616
+Notifications open in a compact panel, with links straight to her history and reviews.
+
+9
+00:01:46,838 --> 00:01:53,198
+The full notifications page can be filtered by activity, reviews and account updates.
+
+10
+00:01:59,759 --> 00:02:06,099
+And the Ask EcoLoop assistant is one tap away, for quick questions about how things work.
+
+11
+00:02:15,317 --> 00:02:22,537
+It answers in plain language and points her to the right page. It never sees her personal data.
+
+12
+00:02:23,789 --> 00:02:30,889
+Everything in EcoLoop works on a phone, so donors, volunteers and recyclers can act on the move.

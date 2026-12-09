@@ -1,0 +1,83 @@
+1
+00:00:01,355 --> 00:00:12,825
+In this demo, Rohan Kapoor, who runs a restaurant in Bandra West, donates surplus food. We will follow it from the listing to the final delivery and rating.
+
+2
+00:00:16,451 --> 00:00:23,071
+Rohan signs in with his email and password. Google sign-in is also available.
+
+3
+00:00:27,216 --> 00:00:34,726
+His dashboard shows recent donations, his ratings from NGOs, and a live map of activity near him.
+
+4
+00:00:36,400 --> 00:00:41,320
+Every past donation is listed with who received it and who picked it up.
+
+5
+00:00:43,493 --> 00:00:48,823
+NGOs have rated him five stars, which helps him get matched faster.
+
+6
+00:00:53,478 --> 00:01:00,488
+To list food, Rohan can simply describe it in his own words, and EcoLoop fills in the form for him.
+
+7
+00:01:10,877 --> 00:01:18,677
+The title, category, diet and quantity are suggested. He checks every field before publishing.
+
+8
+00:01:26,503 --> 00:01:35,043
+A photo helps NGOs see what they will receive. It's uploaded securely and shown only to verified partners.
+
+9
+00:01:39,529 --> 00:01:47,109
+He records how the food is stored and the latest pickup time. EcoLoop checks the times are realistic.
+
+10
+00:01:49,098 --> 00:01:55,958
+The pickup address and map pin come from his restaurant profile, so he doesn't have to type them again.
+
+11
+00:02:05,360 --> 00:02:14,980
+The donation is live. EcoLoop shows the verified NGOs nearby that accept cooked meals, ranked by distance and capacity.
+
+12
+00:02:19,290 --> 00:02:29,420
+A few moments later, Annadaan Food Bank in Dharavi requests the food. Rohan's page updates on its own, with no refresh needed.
+
+13
+00:02:31,779 --> 00:02:36,959
+He can see the NGO's rating, distance and message before deciding.
+
+14
+00:02:41,913 --> 00:02:49,933
+Once he accepts, both sides can see each other's contact details, and the NGO is notified straight away.
+
+15
+00:02:52,208 --> 00:03:00,298
+The NGO assigns a volunteer, Arjun Nair. The progress bar moves forward as each step happens.
+
+16
+00:03:01,507 --> 00:03:06,167
+Arjun collects the food from the kitchen and marks it as picked up.
+
+17
+00:03:07,289 --> 00:03:15,019
+He delivers it to Dharavi, and the food bank confirms it was received. The donation is complete.
+
+18
+00:03:17,076 --> 00:03:23,176
+Now Rohan rates the experience. Ratings build trust on both sides.
+
+19
+00:03:37,773 --> 00:03:44,113
+His history now includes this donation, showing who received it, who collected it and when.
+
+20
+00:03:48,290 --> 00:03:53,950
+Every step also arrived as a notification, so he never has to keep checking.
+
+21
+00:03:55,192 --> 00:04:04,122
+That's the donor journey on EcoLoop: list in a minute, get matched, and follow the food until it reaches people who need it.

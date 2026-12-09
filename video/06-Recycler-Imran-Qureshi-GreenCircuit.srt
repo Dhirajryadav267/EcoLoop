@@ -1,0 +1,47 @@
+1
+00:00:01,200 --> 00:00:11,740
+In this demo, Imran Qureshi from GreenCircuit E-Recyclers accepts new requests, schedules pickups, and records each item through to recycling.
+
+2
+00:00:29,900 --> 00:00:39,810
+Collection requests are grouped into new, in progress and finished. Citizens chose GreenCircuit for these, so they're waiting for Imran.
+
+3
+00:00:47,916 --> 00:01:00,136
+Meera Kulkarni in Dadar West has old inverter batteries and chargers. Before accepting, Imran sees the items and the general area, but not her exact address.
+
+4
+00:01:04,649 --> 00:01:11,469
+Once he accepts, Meera's full address and phone number are revealed to him, and she is notified.
+
+5
+00:01:20,884 --> 00:01:31,444
+He enters the collector's details. The phone number is too short, so EcoLoop stops him and explains the format, before anything is saved.
+
+6
+00:01:39,106 --> 00:01:46,956
+With a valid number, the pickup is scheduled. Meera sees the time, the collector's name and his number.
+
+7
+00:01:57,563 --> 00:02:06,613
+Now Aditya Joshi's laptop and chargers from Powai. Salim has collected them, so Imran marks them picked up.
+
+8
+00:02:11,100 --> 00:02:16,120
+At the facility, the items are weighed and the actual weight is recorded.
+
+9
+00:02:23,042 --> 00:02:29,952
+The recorded weight is what EcoLoop uses for its impact figures. Nothing is estimated.
+
+10
+00:02:41,220 --> 00:02:51,760
+He moves it through processing and recycling, and completes it. Aditya sees each stage as it happens, and the full timeline is kept as a record.
+
+11
+00:03:03,823 --> 00:03:14,143
+Both sides can rate each other after completion. Recyclers build a reputation that citizens see when choosing who to send their electronics to.
+
+12
+00:03:15,323 --> 00:03:24,343
+That's how recyclers use EcoLoop to keep a clear chain of custody for every device. Next, the admin console.
